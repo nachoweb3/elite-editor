@@ -1,0 +1,24 @@
+import type {CaptionWord,CaptionFont} from './captions.mjs';
+export type Cue={id:string; start:number; end:number; text:string; words:CaptionWord[]};
+export type GraphicKind='lower'|'title'|'badge'|'callout';
+export type GraphicMotion='fade'|'rise'|'none';
+export type Graphic={id:string; start:number; end:number; kind:GraphicKind; motion:GraphicMotion; title:string; detail:string};
+export type Brand={name:string; font:string; accent:string; text:string; background:string; applyCaptions:boolean};
+export type ReviewNote={id:string; at:number; x:number; y:number; x2?:number; y2?:number; revision:number; text:string; resolved:boolean};
+export type Guide={version:1; name:string; duration:number; beats:{at:number;transition:string}[]};
+export type Authoring={captions:Cue[]|null; graphics:Graphic[]; notes:ReviewNote[]; brand:Brand|null; reference:Guide|null};
+export const GRAPHIC_TYPES:Record<GraphicKind,string>;
+export const GRAPHIC_MOTIONS:Record<GraphicMotion,string>;
+export const DEFAULT_BRAND:Brand;
+export const EMPTY_AUTHORING:Authoring;
+export function normalizeBrand(value:unknown):Brand;
+export function normalizeReference(value:unknown):Guide;
+export function normalizeAuthoring(value?:unknown):Authoring;
+export function resolveCaptionTrack(words:CaptionWord[],auth:Authoring|undefined,duration:number):Cue[];
+export function parseCaptionFile(value:string):Cue[];
+export function formatCaptionFile(track:Cue[],format?:'srt'|'vtt'):string;
+export function graphicLook(graphic:Graphic,brand:Brand|null,width:number,height:number):{
+  x:number;y:number;w:number;h:number;pad:number;size:number;detailSize:number;font:CaptionFont;accent:string;text:string;background:string;wordmark:string;
+};
+export function brandWordmark(width:number,height:number):{left:number;top:number;size:number;spacing:number};
+export function referenceCuts<T extends {start:number;end:number;id:string;transitionIn?:string}>(guide:Guide,clips:T[],makeId:()=>string,fps?:number):T[];

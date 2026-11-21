@@ -1,3 +1,4 @@
+import {audioEffects,layerFilter,resolveLayerFile} from './advanced-edit.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -9,7 +10,7 @@ import {mediaFrameRate,outputQuality,requiresExtendedColor,sourceIsUhd,sourceMed
 import {sourceAudioFilters} from './source-settings.mjs';
 import {mixTracks} from './audio-tracks.mjs';
 import {retouchSource} from './retouch.mjs';
-import {srt,ass} from './subtitles.mjs';
+import {srt,ass,stageCaptionFont} from './subtitles.mjs';
 import {cacheFile,cachePath,compositeKey,copyAtomic,fingerPrint,linkOrCopy,partKey,throwIfCancelled} from './render-cache.mjs';
 
 // Cached render pipeline. Each cut/effect combination is a content-addressed
@@ -52,10 +53,11 @@ export async function render(id, preview, report, {automatic = false, signal} = 
   await fs.mkdir(dir, {recursive: true});
   report(`[cmd] ffmpeg · ${preview ? 'vista previa' : 'calidad final'} · ${clips.length} cortes · ${width}x${height} · ${Number(fps.toFixed(2))} fps`);
 
-  const words = composition.words;
+  const {words,captionTrack:track,graphics,brand}=composition;
   const assPath = path.join(dir, 'captions.ass');
-  await fs.writeFile(assPath, ass(words, settings, width, height, duration), 'utf8');
-  await fs.writeFile(path.join(dir, 'captions.srt'), srt(words), 'utf8');
+  await stageCaptionFont(dir, settings, graphics);
+  await fs.writeFile(assPath, ass(words, settings, width, height, duration,{track,graphics,brand}), 'utf8');
+  await fs.writeFile(path.join(dir, 'captions.srt'), srt(words,track), 'utf8');
 
   let hardware = encoder === 'NVENC';
   const encoderArgs=intermediate=>videoEncodingArgs(hardware,quality,{intermediate});
@@ -63,22 +65,36 @@ export async function render(id, preview, report, {automatic = false, signal} = 
   const files = [];
   const partKeys = [];
 
-  for (let index = 0; index < clips.length; index++) {
+  const renderPieces=composition.timeline.flatMap((item,index)=>{
+    const clip=clips[index];
+    const chunks=item.rates||[{start:clip.start,end:clip.end,rate:1,duration:item.duration}];
+    return chunks.map((chunk,i)=>({
+      ...clip,...chunk,
+      ...(item.rates&&{duration:Math.max(1,Math.round((item.from+chunk.at+chunk.duration)*fps)-Math.round((item.from+chunk.at)*fps))/fps}),
+      ...(clip.audio&&{cameraAudio:{sourceId:clip.audio.sourceId,start:clip.audio.start+chunk.start-clip.start}}),
+      transition:{in:i===0?item.transition.in:null,out:i===chunks.length-1?item.transition.out:null},
+    }));
+  });
+  for (let index = 0; index < renderPieces.length; index++) {
     throwIfCancelled(signal);
-    const clip = clips[index];
+    const clip = renderPieces[index];
     const resolved = sources.get(clip.sourceId || id);
     const source = resolved.file;
-    const hasAudio = resolved.project.media.audio;
-    const length = clip.end - clip.start;
+    const hasAudio = !!clip.cameraAudio||resolved.project.media.audio;
+    const sourceLength = clip.end - clip.start;
+    const length = clip.duration;
     const target = path.join(dir, `part-${index}.mp4`);
-    report(`Renderizando ${preview ? 'vista previa' : 'calidad final'}: fragmento ${index + 1}/${clips.length}`);
+    report(`Renderizando ${preview ? 'vista previa' : 'calidad final'}: fragmento ${index + 1}/${renderPieces.length}`);
 
-    const transition = composition.timeline[index]?.transition;
-    const filter = frameFilter(settings, width, height)
-      + `,fps=${fps}` + motionFilter(clip.motion, width, height, length,fps)
+    const transition = clip.transition;
+    const retime=clip.rate===1?'':`trim=duration=${sourceLength},setpts=(PTS-STARTPTS)/${clip.rate},`;
+    const filter = retime + frameFilter(settings, width, height)
+      + `,fps=${fps}` + (clip.rate===1?'':`,tpad=stop_mode=clone:stop_duration=${1/fps}`) + motionFilter(clip.motion, width, height, length,fps)
       + ',format=yuv420p' + transitionFilter(transition,length);
 
-    const sourcePrint = await fingerPrint(source) || source;
+    const camera=clip.cameraAudio?await load(clip.cameraAudio.sourceId):null;
+    if(camera&&camera.ownerId!==project.ownerId)throw Error('Fuente de audio no disponible');
+    const sourcePrint = camera?[await fingerPrint(source),await fingerPrint(camera.source)]:await fingerPrint(source) || source;
     let key = partKey({
       source: sourcePrint,
       clip,
@@ -94,14 +110,17 @@ export async function render(id, preview, report, {automatic = false, signal} = 
       await linkOrCopy(cached.file, target);
     } else {
       const input = ['-hide_banner', '-nostdin', '-y', '-ss', String(clip.start), '-i', source];
+      if(camera)input.push('-ss',String(clip.cameraAudio.start),'-i',camera.source);
       if (!hasAudio) input.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
+      const audioFilter=clip.rate===1?'aresample=48000,asetpts=PTS-STARTPTS':
+        `atrim=duration=${sourceLength},asetpts=PTS-STARTPTS,aresample=48000,atempo=${Math.sqrt(clip.rate)},atempo=${Math.sqrt(clip.rate)},apad`;
       const args = [
         ...input,
         '-t', String(length),
         '-map', '0:v:0',
-        '-map', hasAudio ? '0:a:0' : '1:a:0',
+        '-map', hasAudio&&!camera ? '0:a:0' : '1:a:0',
         '-vf', filter,
-        '-af', 'aresample=48000,asetpts=PTS-STARTPTS',
+        '-af', audioFilter,
         ...encoderArgs(true),
         '-c:a', 'aac', '-b:a', '192k', '-ac', '2',
         target,
@@ -125,9 +144,9 @@ export async function render(id, preview, report, {automatic = false, signal} = 
             ...input,
             '-t', String(length),
             '-map', '0:v:0',
-            '-map', hasAudio ? '0:a:0' : '1:a:0',
+            '-map', hasAudio&&!camera ? '0:a:0' : '1:a:0',
             '-vf', filter,
-            '-af', 'aresample=48000,asetpts=PTS-STARTPTS',
+            '-af', audioFilter,
             ...encoderArgs(true),
             '-c:a', 'aac', '-b:a', '192k', '-ac', '2',
             target,
@@ -152,6 +171,8 @@ export async function render(id, preview, report, {automatic = false, signal} = 
   const output = path.join(outDir, base + '.mp4');
   const assets = await readAssets();
   const plannedAudio = composition.audio || [];
+  const layerFiles=new Map(await Promise.all(composition.layers.map(async layer=>[layer.id,await resolveLayerFile(layer,project.ownerId,assets)])));
+  const layerInputs=await Promise.all(Array.from(layerFiles.values(),file=>fingerPrint(file)));
   const musicPlan = plannedAudio.find(event => event.type === 'music') || null;
   const music = musicPlan ? assets.find(asset => asset.id === musicPlan.assetId && asset.kind === 'music') : null;
   if (musicPlan && !music) throw new Error('Música seleccionada no disponible');
@@ -162,7 +183,8 @@ export async function render(id, preview, report, {automatic = false, signal} = 
   const composite = compositeKey({
     parts: partKeys,
     words,
-    settings,
+    settings:{...settings,authoring:undefined},
+    captionTrack:track,graphics,brand,layerInputs,
     duration,
     width,
     height,
@@ -184,7 +206,7 @@ export async function render(id, preview, report, {automatic = false, signal} = 
     media = await probe(output);
   } else {
     const args = ['-hide_banner', '-nostdin', '-y', '-f', 'concat', '-safe', '1', '-i', 'concat.txt'];
-    let graph = '[0:a]asetpts=PTS-STARTPTS,' + (sourceAudioFilters(settings).join(',') || 'anull') + '[voice];';
+    let graph = '[0:a]asetpts=PTS-STARTPTS,' + ([...sourceAudioFilters(settings),...audioEffects(settings.voiceMix)].join(',') || 'anull') + '[voice];';
     let audio = 'voice';
     let inputIndex = 1;
     if (musicPlan && music) {
@@ -202,6 +224,7 @@ export async function render(id, preview, report, {automatic = false, signal} = 
       sourceIn: event.sourceIn,
       duration: event.duration,
       volume: event.volume,
+      mix:event.mix,
       fadeIn: event.fadeIn || 0,
       fadeOut: event.fadeOut || 0,
       muted: false,
@@ -222,10 +245,12 @@ export async function render(id, preview, report, {automatic = false, signal} = 
     const manualMix = mixTracks(plannedTracks, assets, duration, args, inputIndex, audio);
     graph += manualMix.graph;
     audio = manualMix.audio;
-    graph += `[${audio}]alimiter=limit=0.95:level=0:latency=1[aout];[0:v]setpts=PTS-STARTPTS,ass=filename=captions.ass[vout]`;
+    const visualMix=layerFilter(composition.layers,layerFiles,width,height,duration,args,manualMix.inputIndex,'0:v');
+    graph += visualMix.graph;
+    graph += `[${audio}]alimiter=limit=0.95:level=0:latency=1[aout];[${visualMix.video}]setpts=PTS-STARTPTS,ass=filename=captions.ass:fontsdir=fonts[vout]`;
     await fs.writeFile(path.join(dir, 'final.ffgraph'), graph);
     const rendered = path.join(dir, 'final.mp4');
-    args.push('-/filter_complex', 'final.ffgraph', '-map', '[vout]', '-map', '[aout]', '-t', String(duration), ...encoderArgs(willDecorate), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', rendered);
+    args.push('-filter_complex_threads','1','-/filter_complex', 'final.ffgraph', '-map', '[vout]', '-map', '[aout]', '-t', String(duration), ...encoderArgs(willDecorate), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', rendered);
     await run('ffmpeg', args, {cwd: dir, log: report, signal});
     throwIfCancelled(signal);
     media = await probe(rendered);

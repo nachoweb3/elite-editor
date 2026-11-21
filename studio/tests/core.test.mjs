@@ -7,4 +7,13 @@ test('los cortes conservan margen de voz y quedan dentro de la fuente',()=>{asse
 test('un audio totalmente silencioso no se reduce a un fragmento residual',()=>{const clips=proposedClips([{start:0,end:349.333}],349.366667,.18);assert.equal(clips.length,1);assert.equal(clips[0].start,0);assert.equal(clips[0].end,349.366667);assert.match(clips[0].reason,/conserva la grabación completa/);});
 test('línea de tiempo rechaza solapamientos y datos no numéricos',()=>{assert.throws(()=>validateTimeline([{start:0,end:3,enabled:true},{start:2,end:4,enabled:true}],5));assert.throws(()=>validateTimeline([{start:NaN,end:3,enabled:true}],5));assert.throws(()=>validateSettings({...defaults,exposure:30}));assert.throws(()=>projectDir('../'));});
 test('palabras se reasignan al quitar una pausa sin subtítulos fuera del corte',()=>{const words=remapWords([{words:[{word:'Hola',start:1,end:2},{word:'Web3',start:5,end:6},{word:'fuera',start:8,end:9}]}],[{start:0,end:3,enabled:true},{start:4,end:7,enabled:true}]);assert.deepEqual(words.map(w=>[w.word,w.start,w.end]),[['Hola',1,2],['Web3',4,5]]);assert.match(srt(words),/00:00:01,000 --> 00:00:02,000/);});
-test('ASS contiene animación sincronizada y neutraliza códigos en texto',()=>{const output=ass([{start:0,end:.4,word:'hola{\\pos(0,0)}'}],{...defaults,subtitle:'Viral'},1080,1920,2);assert.match(output,/\\kf40/);assert.match(output,/\\t\(0,100/);assert.equal(escapeAss('{\\pos(0,0)}'),'＼pos(0,0)');});
+test('ASS resalta la palabra activa con su tiempo real y neutraliza códigos de texto',()=>{
+  const words=[{start:0,end:.4,word:'hola{\\pos(0,0)}'},{start:.5,end:.9,word:'aquí'}];
+  const output=ass(words,{...defaults,subtitle:'Viral',captionFont:'righteous',captionAccent:'#aabbcc'},1080,1920,2);
+  assert.match(output,/Style: Caption,Righteous/);
+  assert.match(output,/\\t\(0,120,\\fscx100\\fscy100\)/);
+  assert.match(output,/\\1c&Hccbbaa&\\t\(399,400,\\1c&Hffffff&\)/);
+  assert.match(output,/\\t\(499,500,\\1c&Hccbbaa&\)/);
+  assert.doesNotMatch(ass(words.map(word=>({...word,estimated:true})),{...defaults,subtitle:'Viral',captionAccent:'#aabbcc'},1920,1080,2),/&Hccbbaa&/);
+  assert.equal(escapeAss('{\\pos(0,0)}'),'＼pos(0,0)');
+});

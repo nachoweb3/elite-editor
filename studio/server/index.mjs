@@ -1,8 +1,10 @@
+import {alignCameras,detectLayerBackground,trackLayerMask,measureSourceLevels,cutOutForeground,withLocalAnalysis} from './advanced-edit.mjs';
 import {opencutManifest} from './opencut-bridge.mjs';
 import {projectProxy,uploadedProxy} from './proxy.mjs';
+import {homePreviewMedia,homePreviewPoster} from './home-preview.mjs';
 import {generationSettings,listGenerations,submitGeneration,refreshGeneration,generationFileUrl} from './generative.mjs';
 import {localStatus,installLocal,cancelLocalInstall,generateLocal,cancelLocalGeneration,localFile} from './local-ai.mjs';
-import {gallery,changeGallery,newProject,duplicateProject} from './gallery.mjs';
+import {gallery,changeGallery,newProject,duplicateProject,visualAssetAsClip} from './gallery.mjs';
 import {shortCandidates,applyShortWindow,measureLoudness} from './creator.mjs';
 import {usageSnapshot,planFor,assertProjectQuota,projectCount,remainingFor,limitMessage,recordUsage} from './usage.mjs';
 import {saveManual} from './manual-editor.mjs';
@@ -89,7 +91,7 @@ async function deleteAccountData(user){
   }
   return {projects:owned.length,assets:assetCount};
 }
-async function file(req,res,target,download=false,downloadAs){const stat=await fsp.stat(target),ext=path.extname(target).toLowerCase(),types={'.mp4':'video/mp4','.mkv':'video/x-matroska','.mov':'video/quicktime','.webm':'video/webm','.wav':'audio/wav','.mp3':'audio/mpeg','.ogg':'audio/ogg','.m4a':'audio/mp4','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.srt':'text/plain; charset=utf-8','.ass':'text/plain; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'};let start=0,end=stat.size-1,status=200;const headers={'Content-Type':types[ext]||'application/octet-stream','Accept-Ranges':'bytes','Cache-Control':'no-cache'};if(download)headers['Content-Disposition']=attachmentHeader(downloadAs||path.basename(target));if(req.headers.range){const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);if(!m||(!m[1]&&!m[2])){res.writeHead(416);res.end();return;}if(!m[1])start=Math.max(0,stat.size-Number(m[2]));else{start=Number(m[1]);if(m[2])end=Number(m[2]);}end=Math.min(end,stat.size-1);if(start>end||start>=stat.size){res.writeHead(416,{'Content-Range':`bytes */${stat.size}`});res.end();return;}status=206;headers['Content-Range']=`bytes ${start}-${end}/${stat.size}`;}headers['Content-Length']=end-start+1;res.writeHead(status,headers);if(req.method==='HEAD'){res.end();return;}await pipeline(fs.createReadStream(target,{start,end}),res).catch(()=>{});}
+async function file(req,res,target,download=false,downloadAs){const stat=await fsp.stat(target),ext=path.extname(target).toLowerCase(),types={'.mp4':'video/mp4','.mkv':'video/x-matroska','.mov':'video/quicktime','.webm':'video/webm','.wav':'audio/wav','.mp3':'audio/mpeg','.ogg':'audio/ogg','.m4a':'audio/mp4','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.srt':'text/plain; charset=utf-8','.ass':'text/plain; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf'};let start=0,end=stat.size-1,status=200;const headers={'Content-Type':types[ext]||'application/octet-stream','Accept-Ranges':'bytes','Cache-Control':'no-cache'};if(download)headers['Content-Disposition']=attachmentHeader(downloadAs||path.basename(target));if(req.headers.range){const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);if(!m||(!m[1]&&!m[2])){res.writeHead(416);res.end();return;}if(!m[1])start=Math.max(0,stat.size-Number(m[2]));else{start=Number(m[1]);if(m[2])end=Number(m[2]);}end=Math.min(end,stat.size-1);if(start>end||start>=stat.size){res.writeHead(416,{'Content-Range':`bytes */${stat.size}`});res.end();return;}status=206;headers['Content-Range']=`bytes ${start}-${end}/${stat.size}`;}headers['Content-Length']=end-start+1;res.writeHead(status,headers);if(req.method==='HEAD'){res.end();return;}await pipeline(fs.createReadStream(target,{start,end}),res).catch(()=>{});}
 await recover();
 const TRASH_DAYS=Number(process.env.STUDIO_TRASH_DAYS||30);
 purgeExpired(TRASH_DAYS).then(result=>{if(result.projects||result.assets)console.log(`Papelera: ${result.projects} proyectos y ${result.assets} recursos fuera de retención eliminados`);}).catch(error=>console.error('No se pudo purgar la papelera:',error.message));
@@ -145,7 +147,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(!['GET','HEAD'].includes(method)&&!req.headers['x-studio-token']){send(res,{error:'Sesión inválida; recarga la interfaz'},403);return;}
   const user=session?.user;
   if(u.pathname==='/api/generative/settings'&&method==='GET'){send(res,await generationSettings());return;}
-  if(u.pathname==='/api/generative/settings'&&method==='POST'){send(res,await generationSettings((await body(req)).key));return;}
+  if(u.pathname==='/api/generative/settings'&&method==='POST'){if(user.role!=='owner'){send(res,{error:'Solo la cuenta propietaria puede configurar el proveedor'},403);return;}send(res,await generationSettings((await body(req)).key));return;}
   if(u.pathname==='/api/generative/local/status'&&method==='GET'){send(res,await localStatus(user));return;}
   if(u.pathname==='/api/generative/local/install'&&method==='POST'){send(res,await installLocal(await body(req)),202);return;}
   if(u.pathname==='/api/generative/local/install/cancel'&&method==='POST'){send(res,await cancelLocalInstall());return;}
@@ -181,6 +183,12 @@ const server=http.createServer(async(req,res)=>{try{
   if(u.pathname==='/api/account/delete'&&method==='POST'){const data=await body(req);if(!(await verifyCredentials(user.id,data.password))){const error=new Error('La contraseña no es correcta');error.status=403;throw error;}const accountId=user.id,removed=await deleteAccountData(user);const result=await removeAccount(accountId);await clearActivity(accountId).catch(()=>{});res.setHeader('Set-Cookie',clearSessionCookie(secure));send(res,{ok:true,...result,...removed});return;}
   if(u.pathname==='/api/gallery'&&method==='GET'){send(res,await gallery(user.id));return;}
   if(u.pathname==='/api/gallery'&&method==='POST'){send(res,await changeGallery(await body(req),user.id));return;}
+  if(u.pathname==='/api/editing/levels'&&method==='POST'){const b=await body(req);send(res,await withLocalAnalysis(user.id,()=>measureSourceLevels(b.projectId,b.trackId,user.id)));return;}
+  if(u.pathname==='/api/editing/align'&&method==='POST'){const b=await body(req);send(res,await withLocalAnalysis(user.id,()=>alignCameras(b.first,b.second,user.id)));return;}
+  if(u.pathname==='/api/editing/track'&&method==='POST'){const b=await body(req);send(res,await withLocalAnalysis(user.id,()=>trackLayerMask(b,user.id)));return;}
+  if(u.pathname==='/api/editing/foreground'&&method==='POST'){const b=await body(req);send(res,await withLocalAnalysis(user.id,()=>cutOutForeground(b,user.id)));return;}
+  if(u.pathname==='/api/editing/background'&&method==='POST'){const b=await body(req);send(res,await withLocalAnalysis(user.id,()=>detectLayerBackground(b,user.id)));return;}
+  if(u.pathname==='/api/gallery/visual-clip'&&method==='POST'){await assertProjectQuota(user);send(res,safe(await visualAssetAsClip((await body(req)).id,user.id)),201);return;}
   if(u.pathname==='/api/projects/new'&&method==='POST'){await assertProjectQuota(user);send(res,safe(await newProject(await body(req),user.id)),201);return;}
   if(u.pathname==='/api/projects/join-parts'&&method==='POST'){
     const controller=new AbortController();
@@ -237,14 +245,23 @@ const server=http.createServer(async(req,res)=>{try{
   if(cancelMatch&&method==='POST'){const b=await body(req),project=await load(cancelMatch[1]);if(!owns(project,user)){send(res,{error:'Proyecto no encontrado'},404);return;}send(res,safe(await cancelJob(cancelMatch[1],b.jobId)));return;}
   const shortMatch=/^\/api\/projects\/([a-f0-9-]{36})\/shorts\/([a-z0-9-]{4,40})\/artifact$/.exec(u.pathname);
   if(shortMatch&&['GET','HEAD'].includes(method)){const [,id,shortId]=shortMatch,p=await load(id);if(!owns(p,user)){send(res,{error:'Proyecto no encontrado'},404);return;}const item=p.shorts?.items?.find(x=>x.id===shortId);if(!item?.file||item.status!=='ready'){send(res,{error:'Short aún no disponible'},404);return;}const format=u.searchParams.get('format'),target=format==='srt'?(item.srt||item.file):format==='ass'?(item.ass||item.file):item.file;await file(req,res,target,u.searchParams.get('download')==='1');return;}
-  const m=/^\/api\/projects\/([a-f0-9-]{36})(?:\/(\w+))?$/.exec(u.pathname);
+  const m=/^\/api\/projects\/([a-f0-9-]{36})(?:\/(\w+|home-preview))?$/.exec(u.pathname);
   if(m){const [,id,action]=m,p=await load(id);if(!owns(p,user)){send(res,{error:'Proyecto no encontrado'},404);return;}
     if(!action&&method==='GET'){send(res,safe(p));return;}
     if(action==='composition'&&method==='GET'){send(res,buildComposition(p));return;}
     if(action==='preflight'&&['GET','HEAD'].includes(method)){send(res,await exportPreflight(p));return;}
     if(action==='package'&&['GET','HEAD'].includes(method)){const pack=await packageProject(id);try{await file(req,res,pack.path,true,pack.name);}finally{await fsp.unlink(pack.path).catch(()=>{});}return;}
     if(action==='opencut'&&method==='GET'){send(res,opencutManifest(p));return;}
-    if(action==='proxy'&&['GET','HEAD'].includes(method)){await file(req,res,await projectProxy(p));return;}
+    if(action==='proxy'&&['GET','HEAD'].includes(method)){await file(req,res,await projectProxy(p,{light:u.searchParams.get('quality')==='light'}));return;}
+    if(action==='home-preview'&&['GET','HEAD'].includes(method)){
+      const media=await homePreviewMedia(p,source=>owns(source,user));
+      if(media&&u.searchParams.get('play')==='1'){await file(req,res,media.file);return;}
+      const jpeg=media&&await homePreviewPoster(media);
+      if(!jpeg){send(res,{error:'Vista previa no disponible'},404);return;}
+      res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':jpeg.length,'Cache-Control':'private, no-store'});
+      res.end(method==='HEAD'?undefined:jpeg);
+      return;
+    }
     if(action==='media'&&['GET','HEAD'].includes(method)){await file(req,res,p.source);return;}
     if(action==='live'&&['GET','HEAD'].includes(method)){
       const raw=u.searchParams.get('i');const index=Number(raw);const media=Array.isArray(p.automatic?.direction?.media)?p.automatic.direction.media:[];const item=Number.isInteger(index)&&index>=0?media[index]:null;

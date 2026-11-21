@@ -18,9 +18,20 @@ npm run setup
 npm run dev
 ```
 
+## Edición avanzada
+
+Abre **Edición avanzada** en la línea de tiempo para acceder a las capas, la velocidad, el mezclador y el selector multicámara.
+
+- Desde **Galería multimedia**, usa **Añadir como capa**. Ordena las capas, colócalas en el monitor y añade rombos de posición, escala y opacidad.
+- Dibuja una máscara o ajusta sus límites en el inspector. El seguimiento local analiza hasta 24 segundos de cada tramo. **Separar sujeto** usa OpenCV local para imágenes y tramos de vídeo de hasta 8 segundos, guiado por el área de la máscara. La instalación de Python de la sección de Whisper incluye las dependencias.
+- Aplica una velocidad fija o una rampa de hasta doce tramos consecutivos. El render ajusta la duración y conserva el tono del audio.
+- Usa **Mezclador** para medir la fuente, ajustar ecualización o compresión y automatizar la ganancia. Escucha EQ y compresión en la vista en calidad final o en el MP4.
+- En **Multicámara**, alinea dos grabaciones por audio o introduce un desfase manual. Cambia la imagen desde el cabezal conservando la pista de audio elegida. La sincronización automática compara hasta el primer minuto, con un margen de ±15 segundos.
+- En la vista **Editor**, arrastra los separadores de la biblioteca, las propiedades y la línea de tiempo. También se pueden ajustar con las flechas y restablecer con doble clic.
+
 ## Unir varias partes
 
-Pulsa **Importar y montar → Elegir vídeo y montar**. Selecciona de 2 a 12 archivos MP4, MOV, MKV o WebM. El estudio propone el orden según el número al principio de cada nombre, por ejemplo `01-intro.mp4` y `02-entrevista.mp4`. Usa las flechas para corregirlo y pulsa **Unir y montar**. Con **Solo importar vídeo**, las partes unidas se abren en la línea de tiempo para editar a mano.
+Pulsa **Importar y montar** y elige **Un solo vídeo** o **Varios vídeos**. Para varios, selecciona de 2 a 12 archivos MP4, MOV, MKV o WebM. El estudio propone el orden según el número al principio de cada nombre, por ejemplo `01-intro.mp4` y `02-entrevista.mp4`. Usa el selector de número o las flechas para corregirlo y pulsa **Unir y montar**. Con **Solo importar vídeo**, las partes unidas se abren en la línea de tiempo para editar a mano.
 
 Si los flujos son compatibles, el estudio los copia sin recodificar. Si difieren, usa el encuadre de la primera parte. Los originales se conservan. Si un archivo contiene varias pistas de audio, sitúa la que quieres usar en primer lugar.
 

@@ -1,3 +1,5 @@
+import {editDuration,sourceToTime,speedSegments} from './advanced-edit.mjs';
+import {resolveCaptionTrack} from './authoring.mjs';
 // One source of truth for the live monitor and the rendered file.
 // Both Remotion and the FFmpeg pipeline build their work from this plan:
 // clips, transitions, captions, overlay geometry/chroma and audio events.
@@ -24,7 +26,7 @@ export function outputDuration(project) {
   if (!project || !Array.isArray(project.clips)) return 0;
   return project.clips
     .filter(clip => clip.enabled !== false)
-    .reduce((total, clip) => total + Math.max(0, number(clip.end) - number(clip.start)), 0);
+    .reduce((total, clip) => total + Math.max(0, editDuration(clip)), 0);
 }
 
 export function normalizeChromaColor(value) {
@@ -127,10 +129,11 @@ export function buildComposition(project, options = {}) {
   clips.forEach((clip, index) => {
     const start = Math.max(0, number(clip.start));
     const end = Math.max(start + 1 / fps, number(clip.end));
-    const duration = end - start;
+    const duration = editDuration({...clip,start,end});
     const frames = Math.max(1, Math.round((fromSeconds + duration) * fps) - fromFrames);
     const sourceId = clip.sourceId || project.id;
-    const ownerTranscript = transcripts.get(sourceId) || [];
+    const ownerTranscript = transcripts.get(clip.audio?.sourceId||sourceId) || [];
+    const transcriptOffset=clip.audio ? clip.start-clip.audio.start : 0;
     const transition = transitionFor(clip, index, clips.length, settings, fps);
     const item = {
       index,
@@ -143,6 +146,8 @@ export function buildComposition(project, options = {}) {
       fromFrames,
       duration,
       frames,
+      ...(clip.speed && {rates:speedSegments({...clip,start,end})}),
+      ...(clip.audio && {cameraAudio:{src:sourceUrl(clip.audio.sourceId),...clip.audio}}),
       src: sourceUrl(sourceId),
       transition,
       motion: clip.motion || 'none',
@@ -159,15 +164,15 @@ export function buildComposition(project, options = {}) {
     for (const segment of ownerTranscript) {
       const segmentWords = Array.isArray(segment.words) && segment.words.length
         ? segment.words
-        : [{word: segment.text, start: segment.start, end: segment.end}];
+        : [{word: segment.text, start: segment.start, end: segment.end, estimated:true}];
       for (const word of segmentWords) {
-        const a = Math.max(word.start, clip.start);
-        const b = Math.min(word.end, clip.end);
+        const a = Math.max(word.start+transcriptOffset, clip.start);
+        const b = Math.min(word.end+transcriptOffset, clip.end);
         if (!(b > a) || !String(word.word || '').trim()) continue;
         words.push({
           ...word,
-          start: (a - clip.start) + fromSeconds,
-          end: (b - clip.start) + fromSeconds,
+          start: sourceToTime(clip,a) + fromSeconds,
+          end: sourceToTime(clip,b) + fromSeconds,
         });
       }
     }
@@ -287,6 +292,7 @@ export function buildComposition(project, options = {}) {
       duration: trackDuration,
       sourceIn: Math.max(0, number(track.sourceIn)),
       volume: clamp(track.volume, 0, 2),
+      ...(track.mix&&{mix:track.mix}),
       fadeIn: Math.min(clamp(track.fadeIn, 0, 3), trackDuration / 2),
       fadeOut: Math.min(clamp(track.fadeOut, 0, 3), trackDuration / 2),
     });
@@ -302,6 +308,11 @@ export function buildComposition(project, options = {}) {
     duration,
     timeline,
     words,
+    captionTrack: resolveCaptionTrack(words, settings.authoring, duration),
+    graphics: settings.authoring?.graphics || [],
+    layers: (settings.layers||[]).map(layer=>({...layer,src:layer.input==='project'?sourceUrl(layer.sourceId):assetUrl(layer.sourceId)})),
+    voiceMix: settings.voiceMix,
+    brand: settings.authoring?.brand || null,
     visuals,
     audio,
     captions: {
@@ -309,6 +320,10 @@ export function buildComposition(project, options = {}) {
       template: settings.subtitle || 'Tutorial',
       position: settings.subtitlePosition || 'bottom',
       title: settings.title || '',
+      ...((settings.authoring?.brand?.applyCaptions || settings.captionFont) && {captionFont:settings.authoring?.brand?.applyCaptions ? settings.authoring.brand.font : settings.captionFont}),
+      ...((settings.authoring?.brand?.applyCaptions || settings.captionAccent) && {captionAccent:settings.authoring?.brand?.applyCaptions ? settings.authoring.brand.accent : settings.captionAccent}),
+      ...(settings.captionMode && {captionMode:settings.captionMode}),
+      ...(settings.captionScale !== undefined && {captionScale:settings.captionScale}),
     },
   };
 }

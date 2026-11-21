@@ -6,7 +6,8 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {ROOT,list,load,save} from './core.mjs';
-import {analyze} from './engine.mjs';
+import {analyze,generateCaptions} from './engine.mjs';
+import {CAPTION_PRESETS} from '../shared/captions.mjs';
 import {render} from './render-pipeline.mjs';
 import {exportToEditor} from './editor-bridge.mjs';
 import {autopilot} from './autopilot.mjs';
@@ -61,20 +62,21 @@ export async function enqueue(id,type,options={},user=null){
     throw error;
   }
   const approveOnExport=type==='render'&&options?.approveAfterPreflight===true&&options.preflightRevision===p.revision;
-  if(p.blank&&['analyze','autopilot','auto-review','prepare-source'].includes(type))throw new Error('El análisis automático requiere una grabación original; abre un vídeo desde la galería');
+  if(p.blank&&['analyze','transcribe','autopilot','auto-review','prepare-source'].includes(type))throw new Error('El análisis automático requiere una grabación original; abre un vídeo desde la galería');
+  if(type==='transcribe' && (!p.source || !p.media.audio))throw new Error('La grabación no tiene una pista de audio');
   if(!p.clips.length)throw new Error('Añade un vídeo al lienzo antes de procesar');
   if(busy(p))throw new Error('Este proyecto ya está en la cola');
   const pendingJobs=await pendingState(user);
   if(user&&pendingJobs.active>=MAX_ACTIVE_JOBS){const error=new Error(`Ya tienes ${MAX_ACTIVE_JOBS} trabajos en cola. Espera a que termine uno antes de enviar otro.`);error.status=429;throw error;}
-  if(!['analyze','preview','render','editor','autopilot','diffusion','rerender','auto-review','prepare-source','stickman','shorts'].includes(type))throw new Error('Trabajo inválido');
-  if(!['analyze','autopilot','auto-review','diffusion','rerender','prepare-source','stickman','shorts'].includes(type)&&!p.reviewed&&!approveOnExport)throw new Error('Revisa y aprueba los cortes primero');
+  if(!['analyze','transcribe','preview','render','editor','autopilot','diffusion','rerender','auto-review','prepare-source','stickman','shorts'].includes(type))throw new Error('Trabajo inválido');
+  if(!['analyze','transcribe','autopilot','auto-review','diffusion','rerender','prepare-source','stickman','shorts'].includes(type)&&!p.reviewed&&!approveOnExport)throw new Error('Revisa y aprueba los cortes primero');
   const measured=p.clips.filter(c=>c.enabled).reduce((sum,c)=>sum+Math.max(0,c.end-c.start),0)||Number(p.media.duration)||0;
   const minutes=type==='shorts'?Math.max(.5,measured/60*.5):Math.max(.1,measured/60);
   if(RENDER_JOBS.has(type))await assertQuota(user,'renderMinutes',minutes+pendingJobs.reserved);
-  if(options&&typeof options==='object'){
+  if(type!=='transcribe'&&options&&typeof options==='object'){
     if(typeof options.subtitles==='boolean')p.settings.subtitles=options.subtitles;
     if(typeof options.subtitlePosition==='string'&&['top','bottom'].includes(options.subtitlePosition))p.settings.subtitlePosition=options.subtitlePosition;
-    if(typeof options.subtitle==='string')p.settings.subtitle=options.subtitle;
+    if(CAPTION_PRESETS.some(preset=>preset.id===options.subtitle))p.settings.subtitle=options.subtitle;
     if(typeof options.memes==='boolean')p.settings.autoMemes=options.memes;
     if(typeof options.music==='boolean'&&!options.music)p.settings.musicId=null;
     if(typeof options.beauty==='boolean')p.settings.beautyAuto=options.beauty;
@@ -101,6 +103,7 @@ async function drain(){
     else if(task.type==='stickman')await planStickmen(task.id,report);
     else if(task.type==='auto-review')await autopilot(task.id,report,{reviewOnly:true,signal,options:task.options});
     else if(task.type==='autopilot')await autopilot(task.id,report,{signal,options:task.options});
+    else if(task.type==='transcribe')await generateCaptions(task.id,report,{signal});
     else if(task.type==='analyze')await analyze(task.id,report);
     else if(task.type==='editor')await exportToEditor(task.id,report);
     else {await render(task.id,task.type==='preview',report,{signal});await decorate(task.id,task.type==='preview',report,{signal});}

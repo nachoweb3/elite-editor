@@ -28,9 +28,50 @@ export async function resolveRenderEncoder(requested, probeEncoder = nvenc) {
   return requested === 'nvenc' ? null : 'CPU';
 }
 export async function doctor(){const checks={node:process.version,python:false,ffmpeg:false,ffprobe:false,nvenc:await nvenc(),model:false};for(const cmd of ['ffmpeg','ffprobe'])try{checks[cmd]=(await run(cmd,['-version'])).out.split('\n')[0];}catch(e){checks[cmd]=e.message;}try{checks.python=(await run(python,['-c','import sys, faster_whisper, cv2, scenedetect; print(sys.version)'])).out.trim();}catch(e){checks.python=e.message;}try{await fs.access(path.join(ROOT,'models',(await config()).model,'model.bin'));checks.model=true;}catch{}return checks;}
+async function transcribeAudio(audio, language, directory, report, signal) {
+  report('Transcripción local por palabra');
+  const request = path.join(directory,'transcribe-request.json');
+  const output = path.join(directory,'transcript.json');
+  await fs.writeFile(request, JSON.stringify({audio,language,output}));
+  await run(python,[path.join(ROOT,'workers/transcribe.py'),request],{log:report,signal});
+  return sanitizeTranscript((await json(output)).segments);
+}
+
+export async function generateCaptions(id, report, {signal} = {}) {
+  const source = await load(id);
+  if (!source.source || !source.media.audio) throw new Error('La grabación no tiene una pista de audio');
+  const directory = await fs.mkdtemp(path.join(projectDir(id),'captions-'));
+  try {
+    const audio = path.join(directory,'audio.wav');
+    await run('ffmpeg',['-v','error','-nostdin','-i',source.source,'-map','0:a:0','-ar','16000','-ac','1',audio],{signal});
+    const transcript = await transcribeAudio(audio,source.settings.language,directory,report,signal);
+    signal?.throwIfAborted();
+    if (!transcript.length) {
+      report('Transcripción terminada. No se detectó voz.');
+      return;
+    }
+    const project = await load(id);
+    project.transcript = transcript;
+    project.revision++;
+    project.artifacts = {};
+    await save(project);
+    report('Transcripción lista');
+  } finally {
+    await fs.rm(directory,{force:true,recursive:true}).catch(() => {});
+  }
+}
+
 export async function analyze(id,report){let p=await load(id);const cfg=await config(),dir=projectDir(id),audio=path.join(dir,'audio.wav');report('Detectando silencios y preparando audio');const warnings=[];let silences=[];
   if(p.media.audio){report(`[cmd] ffmpeg -af silencedetect=noise=${cfg.silenceDb}dB:d=${cfg.silenceMin} · audio de la fuente`);const r=await run('ffmpeg',['-hide_banner','-nostdin','-i',p.source,'-map','0:a:0','-af',`silencedetect=noise=${cfg.silenceDb}dB:d=${cfg.silenceMin}`,'-f','null','-'],{log:report});silences=parseSilences(r.err,p.media.duration);await run('ffmpeg',['-v','error','-nostdin','-n','-i',p.source,'-map','0:a:0','-ar','16000','-ac','1',audio]).catch(async e=>{try{await fs.access(audio);}catch{throw e;}});}
-  let autoClips=null; if(p.media.audio){report('Auto-Editor: proponiendo primera pasada');report('[cmd] auto-editor · propuesta de cortes por nivel de audio');try{autoClips=await proposeWithAutoEditor(p,cfg,report);}catch(e){if(/Timeline is empty|no encontró fragmentos activos/i.test(e.message))report('[agente] Auto-Editor no propuso cortes; usando el detector de silencios de FFmpeg');else warnings.push('Auto-Editor no disponible; propuesta FFmpeg como alternativa: '+e.message);}} const transcriptFile=path.join(dir,'transcript.json');let transcript=[];let transcriptionComplete=!p.media.audio;if(p.media.audio){report('Transcripción local por palabra');report('[cmd] python workers/transcribe.py · Whisper local con timestamps por palabra');const req=path.join(dir,'transcribe-request.json');await fs.writeFile(req,JSON.stringify({audio,language:p.settings.language,output:transcriptFile}));try{await run(python,[path.join(ROOT,'workers/transcribe.py'),req],{log:report});transcript=sanitizeTranscript((await json(transcriptFile)).segments);transcriptionComplete=true;if(!transcript.length)warnings.push('No se detectó voz en el audio; se conserva la grabación completa y no se generan subtítulos.');}catch(e){warnings.push('Transcripción no disponible: '+e.message);}}
+  let autoClips=null; if(p.media.audio){report('Auto-Editor: proponiendo primera pasada');report('[cmd] auto-editor · propuesta de cortes por nivel de audio');try{autoClips=await proposeWithAutoEditor(p,cfg,report);}catch(e){if(/Timeline is empty|no encontró fragmentos activos/i.test(e.message))report('[agente] Auto-Editor no propuso cortes; usando el detector de silencios de FFmpeg');else warnings.push('Auto-Editor no disponible; propuesta FFmpeg como alternativa: '+e.message);}}
+  let transcript=[];let transcriptionComplete=!p.media.audio;
+  if(p.media.audio){
+    try {
+      transcript=await transcribeAudio(audio,p.settings.language,dir,report);
+      transcriptionComplete=true;
+      if(!transcript.length)warnings.push('No se detectó voz en el audio; se conserva la grabación completa y no se generan subtítulos.');
+    } catch(e){warnings.push('Transcripción no disponible: '+e.message);}
+  }
   report('Detectando cambios visuales');let scenes=[];try{const f=path.join(dir,'scenes.json');report('[cmd] python workers/visual.py · escenas, rostros y luminosidad');await run(python,[path.join(ROOT,'workers/visual.py'),p.source,f],{log:report});scenes=await json(f);}catch(e){warnings.push('Análisis visual no disponible: '+e.message);}
   const vocabulary={trading:/trading|gráfico|precio|mercado|chart/i,tutorial:/paso|clic|click|configur|tutorial|instal/i,presentation:/presentación|diapositiva|slide/i,demonstration:/demostr|prueba|probar|funciona/i};
   for(const scene of scenes){const text=transcript.filter(s=>s.end>scene.start&&s.start<scene.end).map(s=>s.text).join(' ');scene.suggestions=Object.entries(vocabulary).filter(([,re])=>re.test(text)).map(([type])=>({type,confidence:0.45,reason:'Palabras del discurso; confirmar visualmente'}));}

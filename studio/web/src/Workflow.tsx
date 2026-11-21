@@ -1,3 +1,4 @@
+import {CAPTION_PRESETS} from '../../shared/captions.mjs';
 import {useState,type Ref} from 'react';
 import {CutReview} from './CutReview';
 import {DialogHeader,Modal} from './Modal';
@@ -63,7 +64,7 @@ export function Workflow({
  preferAutomatic:boolean;
  ready:boolean;
  importButton:Ref<HTMLButtonElement>;
- onImport:(options?:AutoOptions)=>void;
+ onImport:(options?:AutoOptions,selection?:'single'|'multiple')=>void;
  onAuto:(options:AutoOptions,finish:boolean)=>void;
  onReview:()=>void;
  onRestore:()=>void;
@@ -84,11 +85,11 @@ export function Workflow({
   setOptionsFor(mode);
  }
 
- function triggerAuto(finish:boolean){
+ function triggerAuto(finish:boolean,selection?:'single'|'multiple'){
   const prefs={subtitles,subpos:subtitlePos,substyle:subtitleStyle,memes,broll,music,beauty,targetFormat};
   try{for(const [key,value] of Object.entries(prefs))localStorage.setItem('nacho:auto-'+key,String(value));}catch{}
   setOptionsFor(null);
-  if(optionsFor==='import')onImport(options);
+  if(optionsFor==='import')onImport(options,selection);
   else onAuto(options,finish);
  }
 
@@ -153,10 +154,7 @@ export function Workflow({
        <option value="bottom">Posición: Abajo</option>
       </select>
       <select aria-label="Estilo de los subtítulos" value={subtitleStyle} onChange={event=>setOptions({...options,subtitle:event.target.value})}>
-       <option value="Cinematic">Estilo: Cinematic</option>
-       <option value="Viral">Estilo: Viral</option>
-       <option value="Tutorial">Estilo: Tutorial</option>
-       <option value="Dark Future">Estilo: Dark Future</option>
+       {CAPTION_PRESETS.map(preset => <option key={preset.id} value={preset.id}>Estilo: {preset.label}</option>)}
       </select>
      </div>:null}
     </div>
@@ -195,9 +193,13 @@ export function Workflow({
    </div>
 
    <div className="workflow-dialog-actions">
-    <button type="button" className="mainbutton" disabled={busy} onClick={()=>triggerAuto(true)}>
-     {optionsFor==='import'?'Elegir vídeo y montar':'Montar y exportar MP4'}
-    </button>
+    {optionsFor==='import'?<fieldset className="workflow-recipes">
+     <legend>¿Qué quieres editar?</legend>
+     <div className="workflow-recipe-grid">
+      <button type="button" disabled={busy} onClick={()=>triggerAuto(true,'single')}><strong>Un solo vídeo</strong><small>Elige una grabación para montarla.</small></button>
+      <button type="button" disabled={busy} onClick={()=>triggerAuto(true,'multiple')}><strong>Varios vídeos</strong><small>Selecciona entre 2 y 12 archivos y ordénalos antes de montar.</small></button>
+     </div>
+    </fieldset>:<button type="button" className="mainbutton" disabled={busy} onClick={()=>triggerAuto(true)}>Montar y exportar MP4</button>}
     {optionsFor==='project'?<button type="button" disabled={busy} onClick={()=>triggerAuto(false)}>Montar para revisar</button>
      :<button type="button" disabled={busy} onClick={()=>{setOptionsFor(null);onImport();}}>Solo importar vídeo</button>}
    </div>

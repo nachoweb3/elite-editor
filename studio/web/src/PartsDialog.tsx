@@ -31,7 +31,8 @@ export function PartsDialog({initialFiles,numbered,automatic,onClose,onCombine}:
  function move(from:number,to:number){
   setFiles(current=>{
    const next=[...current];
-   [next[from],next[to]]=[next[to],next[from]];
+   const [part]=next.splice(from,1);
+   next.splice(to,0,part);
    return next;
   });
  }
@@ -44,12 +45,15 @@ export function PartsDialog({initialFiles,numbered,automatic,onClose,onCombine}:
   catch(e){setError((e as Error).message);setBusy(false);}
  }
  return <Modal titleId="parts-title" busy={busy} onClose={close}>
-  <DialogHeader titleId="parts-title" kicker="IMPORTAR VÍDEO" title="Unir partes de una grabación" onClose={close}
-   description={numbered?'Orden inicial según el número al principio de cada nombre. Puedes ajustarlo aquí.':'Revisa que el orden coincida con la grabación. Usa las flechas para mover cada parte.'}/>
+  <DialogHeader titleId="parts-title" kicker="IMPORTAR VÍDEO" title="Ordena los vídeos del montaje" onClose={close}
+   description={numbered?'Orden inicial según el número al principio de cada nombre. Puedes ajustarlo aquí.':'Revisa que el orden coincida con la grabación. Elige el número de cada vídeo o muévelo con las flechas.'}/>
   <form className="parts-form" onSubmit={event=>void submit(event)}>
    <label>Nombre del proyecto<input required maxLength={120} disabled={busy} value={name} onChange={event=>setName(event.target.value)}/></label>
    <ol aria-label="Orden de las partes">{files.map((file,index)=><li key={initialFiles.indexOf(file)}>
     <span>{file.name}</span>
+    <select aria-label={`Orden de ${file.name}`} disabled={busy} value={index} onChange={event=>move(index,Number(event.target.value))}>
+     {files.map((_,position)=><option key={position} value={position}>{position+1}</option>)}
+    </select>
     <button type="button" aria-label={`Subir ${file.name}`} disabled={busy||index===0} onClick={()=>move(index,index-1)}>↑</button>
     <button type="button" aria-label={`Bajar ${file.name}`} disabled={busy||index===files.length-1} onClick={()=>move(index,index+1)}>↓</button>
    </li>)}</ol>

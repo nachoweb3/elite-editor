@@ -1,3 +1,6 @@
+import {normalizeLayers,normalizeMix} from '../shared/advanced-edit.mjs';
+import {normalizeAuthoring} from '../shared/authoring.mjs';
+import {CAPTION_FONTS,CAPTION_PRESETS} from '../shared/captions.mjs';
 import {faceDefaults,faceSettings} from './retouch-settings.mjs';
 import {sourceDefaults,sourceSettings} from './source-settings.mjs';
 import fs from 'node:fs/promises';
@@ -74,9 +77,14 @@ export async function probe(file){
   return {duration,width:v.width,height:v.height,fps:v.avg_frame_rate,audio:p.streams.some(s=>s.codec_type==='audio'),codec:v.codec_name,rotation:Number.isFinite(rotation)?rotation:0,pixelFormat:v.pix_fmt,colorTransfer:v.color_transfer,colorPrimaries:v.color_primaries};
 }
 export const MOTIONS=['none','dolly-in','dolly-out','zoom-crash','pan-left','pan-right','tilt-up','ken-burns'];
-export const defaults={...faceDefaults,...sourceDefaults,beautyAuto:false,style:'EDUCATIONAL',subtitle:'Tutorial',profile:'source',fit:'contain',cropX:0.5,cropY:0.5,language:'es',subtitles:true,cleanAudio:true,exposure:0,contrast:1,saturation:1,transition:0,soundEffects:false,musicId:null,musicVolume:0.08,zoom:1,title:'',subtitlePosition:'bottom',encoder:'auto',frameRate:'source',exportQuality:'high'};
+export const defaults={...faceDefaults,...sourceDefaults,beautyAuto:false,style:'EDUCATIONAL',subtitle:'Tutorial',profile:'source',fit:'contain',cropX:0.5,cropY:0.5,language:'es',subtitles:true,cleanAudio:true,exposure:0,contrast:1,saturation:1,transition:0,soundEffects:false,musicId:null,musicVolume:0.08,zoom:1,title:'',subtitlePosition:'bottom',encoder:'auto',frameRate:'source',exportQuality:'high',captionFont:'',captionAccent:'',captionMode:'',captionScale:1,authoring:undefined,layers:undefined,voiceMix:undefined};
 export function validateSettings(s){const result={...defaults,...s,...faceSettings(s),...sourceSettings(s)};if(typeof result.beautyAuto!=='boolean')throw new Error('Belleza automática inválida');
-  for(const [k,values] of Object.entries({style:['CINEMATIC','VIRAL','EDUCATIONAL'],subtitle:['Cinematic','Viral','Tutorial','Dark Future'],profile:['source','reels','reels4k','tiktok','shorts','youtube','youtube4k'],fit:['contain','cover'],language:['es','en','auto'],subtitlePosition:['bottom','top'],encoder:['auto','cpu','nvenc'],frameRate:['source','30','60'],exportQuality:['high','balanced']}))if(!values.includes(result[k]))throw new Error(`Ajuste inválido: ${k}`);
+  for(const [k,values] of Object.entries({style:['CINEMATIC','VIRAL','EDUCATIONAL'],subtitle:CAPTION_PRESETS.map(p=>p.id),profile:['source','reels','reels4k','tiktok','shorts','youtube','youtube4k'],fit:['contain','cover'],language:['es','en','auto'],subtitlePosition:['bottom','top'],encoder:['auto','cpu','nvenc'],frameRate:['source','30','60'],exportQuality:['high','balanced'],captionMode:['','word','phrase'],captionFont:['',...CAPTION_FONTS.map(f=>f.id)]}))if(!values.includes(result[k]))throw new Error(`Ajuste inválido: ${k}`);
+  if(result.layers!==undefined)result.layers=normalizeLayers(result.layers);
+  if(result.voiceMix!==undefined)result.voiceMix=normalizeMix(result.voiceMix);
+  if (result.authoring != null) result.authoring = normalizeAuthoring(result.authoring);
+  if (typeof result.captionAccent !== 'string' || (result.captionAccent && !/^#[\da-f]{6}$/i.test(result.captionAccent))) throw new Error('Color de subtítulos inválido');
+  if (!Number.isFinite(result.captionScale) || result.captionScale < .7 || result.captionScale > 1.35) throw new Error('Tamaño de subtítulos inválido');
   for(const [k,min,max] of [['cropX',0,1],['cropY',0,1],['exposure',-0.15,0.15],['contrast',0.7,1.4],['saturation',0,1.5],['transition',0,0.5],['musicVolume',0,0.3],['zoom',1,1.18]])if(!Number.isFinite(result[k])||result[k]<min||result[k]>max)throw new Error(`Fuera de rango: ${k}`);
   for(const k of ['subtitles','cleanAudio','soundEffects'])if(typeof result[k]!=='boolean')throw new Error(`Ajuste inválido: ${k}`);
   if(typeof result.title!=='string'||result.title.length>120)throw new Error('Título demasiado largo');

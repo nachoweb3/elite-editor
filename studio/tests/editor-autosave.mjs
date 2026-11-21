@@ -102,10 +102,21 @@ try{
 
   const profile=document.querySelector('.nle-viewer-head select');
   await act(async()=>{profile.value='reels';profile.dispatchEvent(new Event('change',{bubbles:true}));});
+  const tab=label=>[...document.querySelectorAll('.lib-tab-btn')].find(button=>button.getAttribute('title')===label);
+  await click(tab('Subtítulos'));
+  assert(document.querySelector('.lib-panel button')?.textContent.includes('Generar desde la voz'));
+  await click([...document.querySelectorAll('.caption-style-card')].find(button=>button.textContent.includes('Reel pop')));
+  const font=[...document.querySelectorAll('.lib-panel select')].find(select=>select.options[0]?.textContent==='Fuente del estilo');
+  assert.equal(font.options.length,19,'El selector debe ofrecer las 18 fuentes instaladas');
+  await act(async()=>{font.value='barlowcondensed';font.dispatchEvent(new Event('change',{bubbles:true}));});
+  assert.match(document.querySelector('.caption-preview-sample').style.fontFamily,/barlowcondensed/);
+  await click(tab('Medios'));
   assert(status().includes('Cambios sin guardar'),'El cambio debe marcar el montaje como sucio');
   await wait(1450);
   assert.equal(manualBodies.length,1,'El autoguardado debe guardar tras el debounce');
   assert.equal(manualBodies[0].settings.profile,'reels','El autoguardado debe enviar el cambio');
+  assert.equal(manualBodies[0].settings.subtitle,'Viral');
+  assert.equal(manualBodies[0].settings.captionFont,'barlowcondensed');
   assert(status().includes('Guardado'),'El estado debe confirmar el guardado automático');
 
   await act(async()=>{profile.value='youtube';profile.dispatchEvent(new Event('change',{bubbles:true}));});

@@ -4,7 +4,8 @@
  *   medios | memes | audio | texto | rostro | creador | asistente
  */
 import { useEffect, useRef, useState } from 'react';
-import type { AudioAsset, AudioTrack, Project } from './types';
+import type { AudioAsset, AudioTrack, Project, Settings } from './types';
+import {CaptionStyleControls} from './CaptionStyleControls';
 import { AudioLibrary } from './AudioEditor';
 import { ShortsPanel } from './ShortsPanel';
 
@@ -45,7 +46,7 @@ const TABS: { id: string; icon: string; label: string }[] = [
   { id: 'medios',    icon: '▣',  label: 'Medios'    },
   { id: 'memes',    icon: '✦',  label: 'Memes'     },
   { id: 'audio',    icon: '♫',  label: 'Audio'     },
-  { id: 'texto',    icon: '☷',  label: 'Texto'     },
+  { id: 'texto',    icon: '☷',  label: 'Subtítulos'     },
   { id: 'rostro',   icon: '◉',  label: 'Rostro'    },
   { id: 'creador',  icon: '⚡', label: 'Creador'   },
   { id: 'asistente',icon: '◈',  label: 'Asistente' },
@@ -170,113 +171,49 @@ function MemesPanel({
 /* ═══════════════════════════════════════════════════════════════════
    PESTAÑA: TEXTO & SUBTÍTULOS
 ══════════════════════════════════════════════════════════════════════ */
-function TextoPanel({
-  project,
-  disabled,
-  api,
-  onProject,
-}: {
-  project: ExtProject | null;
+function TextoPanel({project,disabled,onChange,onTranscribe,onCaptionTrack}:{
+  project: Project | null;
   disabled: boolean;
-  api: <T>(route: string, data?: unknown) => Promise<T>;
-  onProject: (p: Project) => void;
+  onChange: (change: Partial<Settings>) => void;
+  onTranscribe: () => void;
+  onCaptionTrack: () => void;
 }) {
-  const settings = (project?.settings ?? {}) as Record<string, unknown>;
-  const subtitlesOn = !!(settings.subtitles);
-  const subtitlePos = String(settings.subtitlePosition || 'bottom');
-  const subtitleTpl = String(settings.subtitleTemplate || 'Cinematic');
-  const titleVal = String(settings.title || '');
-  const [working, setWorking] = useState(false);
-  const [error, setError] = useState('');
-
-  async function patch(change: Record<string, unknown>) {
-    if (!project || disabled) return;
-    setWorking(true);
-    setError('');
-    try {
-      const p = await api<Project>(`/projects/${project.id}/settings`, change);
-      onProject(p);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  const transcript = project?.transcript || [];
-
+  if (!project) return <div className="lib-panel"><p>Abre un proyecto para ajustar sus subtítulos.</p></div>;
+  const {settings,transcript} = project;
+  const hasSourceAudio = !project.blank && project.media.audio;
+  const lastJob = project.jobs.at(-1);
   return (
     <div className="lib-panel">
-      <div className="nle-panel-title">TEXTO &amp; SUBTÍTULOS</div>
-      <fieldset disabled={disabled || working}>
-        <div className="lib-row">
-          <label className="lib-toggle-label">
-            <input
-              type="checkbox"
-              checked={subtitlesOn}
-              onChange={e => void patch({ subtitles: e.target.checked })}
-            />
-            <span>Subtítulos activos</span>
+      <div className="nle-panel-title">SUBTÍTULOS</div>
+      <fieldset disabled={disabled}>
+        {hasSourceAudio && <>
+          <label className="lib-label">Idioma hablado
+            <select className="lib-select" value={settings.language} onChange={e => onChange({language:e.target.value})}>
+              <option value="es">Español</option><option value="en">Inglés</option><option value="auto">Detectar</option>
+            </select>
           </label>
-        </div>
-        {subtitlesOn && (
-          <>
-            <label className="lib-label">
-              Posición
-              <select
-                className="lib-select"
-                value={subtitlePos}
-                onChange={e => void patch({ subtitlePosition: e.target.value })}
-              >
-                <option value="top">Arriba</option>
-                <option value="bottom">Abajo</option>
-              </select>
-            </label>
-            <label className="lib-label">
-              Estilo
-              <select
-                className="lib-select"
-                value={subtitleTpl}
-                onChange={e => void patch({ subtitleTemplate: e.target.value })}
-              >
-                <option value="Cinematic">Cinematic</option>
-                <option value="Viral">Viral</option>
-                <option value="Tutorial">Tutorial</option>
-                <option value="Dark Future">Dark Future</option>
-              </select>
-            </label>
-            <label className="lib-label">
-              Título inicial
-              <input
-                className="lib-input"
-                type="text"
-                maxLength={80}
-                placeholder="Título que aparece los 3 primeros segundos"
-                value={titleVal}
-                onChange={e => void patch({ title: e.target.value })}
-              />
-            </label>
-          </>
-        )}
+          <button type="button" onClick={onTranscribe}>{transcript?.length ? 'Volver a transcribir la voz' : 'Generar desde la voz'}</button>
+          {lastJob?.type === 'transcribe' && lastJob.status === 'done' &&
+            <p className="lib-hint" role="status">{lastJob.message}</p>}
+        </>}
+        <button type="button" onClick={onCaptionTrack}>Editar pista de subtítulos</button>
+        <label className="lib-toggle-label">
+          <input type="checkbox" checked={settings.subtitles} onChange={e => onChange({subtitles:e.target.checked})}/>
+          <span>Mostrar subtítulos</span>
+        </label>
+        {settings.subtitles && <CaptionStyleControls settings={settings} onChange={onChange}/>}
+        <label className="lib-label">Título inicial
+          <input className="lib-input" type="text" maxLength={120} value={settings.title} onChange={e => onChange({title:e.target.value})}/>
+        </label>
       </fieldset>
-      {error && <p className="lib-error">{error}</p>}
-      {transcript.length > 0 && (
-        <>
-          <div className="lib-section-title">TRANSCRIPCIÓN</div>
-          <p className="lib-hint">Pulsa «Quitar» para eliminar esa frase del montaje.</p>
-          <div className="lib-transcript">
-            {transcript.map((seg, i) => (
-              <div key={i} className="lib-seg">
-                <time>{stamp(seg.start)}</time>
-                <p>{seg.text}</p>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      {!transcript.length && (
-        <p className="lib-hint">La transcripción aparece tras el análisis automático.</p>
-      )}
+      {Boolean(transcript?.length) && <details>
+        <summary>Transcripción de la grabación</summary>
+        <div className="lib-transcript">
+          {transcript.map((segment,index) => <div key={index} className="lib-seg">
+            <time>{stamp(segment.start)}</time><p>{segment.text}</p>
+          </div>)}
+        </div>
+      </details>}
     </div>
   );
 }
@@ -787,6 +724,9 @@ export function LibrarySidebar({
   onAddAudio,
   onAddMeme,
   onProject,
+  onCaptionSettings,
+  onTranscribe,
+  onCaptionTrack,
   onRefresh,
   onFile,
 }: {
@@ -807,6 +747,9 @@ export function LibrarySidebar({
   onAddAudio: (a: AudioAsset, at?: number) => void;
   onAddMeme: (item: CatalogueItem, at: number) => void;
   onProject: (p: Project) => void;
+  onCaptionSettings: (change: Partial<Settings>) => void;
+  onTranscribe: () => void;
+  onCaptionTrack: () => void;
   onRefresh: () => void;
   onFile: (files: File[]) => void;
 }) {
@@ -894,10 +837,11 @@ export function LibrarySidebar({
         )}
         {tab === 'texto' && (
           <TextoPanel
-            project={extDraft}
-            disabled={!draft || busy}
-            api={api}
-            onProject={onProject}
+            project={draft}
+            disabled={busy}
+            onChange={onCaptionSettings}
+            onTranscribe={onTranscribe}
+            onCaptionTrack={onCaptionTrack}
           />
         )}
         {tab === 'rostro' && (

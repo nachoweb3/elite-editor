@@ -29,7 +29,12 @@ export function buildComposition(project: unknown, options?: unknown): {
   duration: number;
   timeline: unknown[];
   words: unknown[];
+  captionTrack: import('./authoring.mjs').Cue[];
+  layers: (import('./advanced-edit.mjs').Layer&{src:string})[];
+  voiceMix?: import('./advanced-edit.mjs').Mix;
+  graphics: import('./authoring.mjs').Graphic[];
+  brand: import('./authoring.mjs').Brand|null;
   visuals: unknown[];
   audio: unknown[];
-  captions: {enabled: boolean; template: string; position: string; title: string};
+  captions: import('./captions.mjs').CaptionSettings & {enabled: boolean; template: string; position: string; title: string};
 };

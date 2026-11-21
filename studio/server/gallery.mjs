@@ -1,7 +1,22 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {list,load,save,readAssets,changeAssets,defaults,projectDir} from './core.mjs';
+import {CACHE_ROOT,list,load,save,readAssets,changeAssets,defaults,projectDir,importVideo,run} from './core.mjs';
+
+export async function visualAssetAsClip(assetId,ownerId) {
+ const asset=(await readAssets()).find(item=>item.id===assetId&&item.kind==='broll'&&!item.trashedAt&&(!item.ownerId||item.ownerId===ownerId));
+ if(!asset?.file)throw Error('Recurso visual no disponible');
+ const ext=path.extname(asset.file).toLowerCase();
+ if(!['.png','.jpg','.jpeg','.webp'].includes(ext))return importVideo(asset.file,asset.name,ownerId);
+ const target=path.join(CACHE_ROOT,randomUUID()+'.mp4');
+ await fs.mkdir(CACHE_ROOT,{recursive:true});
+ try {
+  await run('ffmpeg',['-v','error','-nostdin','-loop','1','-framerate','30','-i',asset.file,'-vf',
+   "scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2,setsar=1",
+   '-t','3','-c:v','libx264','-pix_fmt','yuv420p','-an','-movflags','+faststart',target],{timeout:60000});
+  return await importVideo(target,asset.name.replace(/\.[^.]+$/,'')+'.mp4',ownerId);
+ } finally {await fs.unlink(target).catch(()=>{});}
+}
 export async function newProject({name='Proyecto sin título',profile='youtube'}={},ownerId=null){
  if(typeof name!=='string'||!name.trim()||name.length>120)throw Error('Escribe un nombre de hasta 120 caracteres');
  if(!['youtube','reels'].includes(profile))throw Error('Formato no válido');
@@ -11,7 +26,7 @@ export async function newProject({name='Proyecto sin título',profile='youtube'}
 export async function gallery(ownerId=null){
  const [allProjects,allAssets]=await Promise.all([list(),readAssets()]);
  const projects=ownerId?allProjects.filter(p=>p.ownerId===ownerId):allProjects;
- const assets=allAssets.filter(a=>!a.trashedAt&&(!a.ownerId||a.ownerId===ownerId));
+ const assets=allAssets.filter(a=>!a.ownerId||a.ownerId===ownerId);
  return [...projects.map(p=>({id:p.id,type:'project',kind:p.blank?'project':'video',name:p.name,duration:p.blank?p.clips.reduce((n,c)=>n+c.end-c.start,0):p.media.duration,trashedAt:p.trashedAt||null,url:p.blank?null:`/api/projects/${p.id}/media`,uses:projects.filter(x=>x.id!==p.id&&x.clips.some(c=>c.sourceId===p.id)).length})),...assets.map(a=>({id:a.id,type:'asset',kind:a.kind,name:a.name,fileName:a.file?path.basename(a.file):undefined,duration:a.duration||0,license:a.license,author:a.author,pack:a.pack,tags:a.tags||[],featured:a.featured===true,category:a.category||(a.pack==='kenney-music-jingles'?'Jingles':a.pack==='music-shadow'?'Ambiente':({click:'Clics',confirmation:'Confirmaciones',error:'Avisos',glitch:'Digital',question:'Preguntas',switch:'Cambios',pluck:'Acentos',bong:'Acentos'}[a.name?.split('_')[0]]|| (a.kind==='music'?'Musica':'Otros sonidos'))),trashedAt:a.trashedAt||null,url:`/api/asset?id=${a.id}`,image:/\.(png|jpe?g|webp)$/i.test(a.file),uses:projects.filter(p=>p.settings.musicId===a.id||p.audioTracks?.some(t=>t.assetId===a.id)).length}))];
 }
 let changeQueue=Promise.resolve();

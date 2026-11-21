@@ -1,3 +1,5 @@
+import {CAPTION_PRESETS} from '../shared/captions.mjs';
+
 const formats = ['auto', 'vertical', 'horizontal'];
 
 export function resolveAutomationProfile(_media, targetFormat = 'auto') {
@@ -14,7 +16,7 @@ export function automationOptions(value = {}) {
     if (!formats.includes(targetFormat)) throw new Error('El formato de montaje no es válido.');
     options.targetFormat = targetFormat;
   }
-  if (['Cinematic', 'Viral', 'Tutorial', 'Dark Future'].includes(subtitle)) options.subtitle = subtitle;
+  if (CAPTION_PRESETS.some(preset => preset.id === subtitle)) options.subtitle = subtitle;
   if (['top', 'bottom'].includes(subtitlePosition)) options.subtitlePosition = subtitlePosition;
   for (const key of ['subtitles', 'memes', 'broll', 'music', 'beauty']) {
     if (typeof value?.[key] === 'boolean') options[key] = value[key];

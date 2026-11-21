@@ -1,0 +1,25 @@
+/* IDs are shared with the FFmpeg catalogue. Each face loads when used. */
+@font-face { font-family: caption-anton; src: url('../../resources/caption-fonts/anton/font.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: caption-archivoblack; src: url('../../resources/caption-fonts/archivoblack/font.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: caption-bebasneue; src: url('../../resources/caption-fonts/bebasneue/font.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: caption-barlowcondensed; src: url('../../resources/caption-fonts/barlowcondensed/font.ttf') format('truetype'); font-weight: 800; font-display: swap; }
+@font-face { font-family: caption-alfaslabone; src: url('../../resources/caption-fonts/alfaslabone/font.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: caption-dmserifdisplay; src: url('../../resources/caption-fonts/dmserifdisplay/font.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: caption-instrumentserif; src: url('../../resources/caption-fonts/instrumentserif/font.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: caption-kanit; src: url('../../resources/caption-fonts/kanit/font.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: caption-poppins; src: url('../../resources/caption-fonts/poppins/font.ttf') format('truetype'); font-weight: 800; font-display: swap; }
+@font-face { font-family: caption-lexend; src: url('../../resources/caption-fonts/lexend/font.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: caption-spacegrotesk; src: url('../../resources/caption-fonts/spacegrotesk/font.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: caption-ibmplexmono; src: url('../../resources/caption-fonts/ibmplexmono/font.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: caption-rakkas; src: url('../../resources/caption-fonts/rakkas/font.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: caption-chivo; src: url('../../resources/caption-fonts/chivo/font.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: caption-passionone; src: url('../../resources/caption-fonts/passionone/font.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: caption-righteous; src: url('../../resources/caption-fonts/righteous/font.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: caption-syne; src: url('../../resources/caption-fonts/syne/font.ttf') format('truetype'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: caption-youngserif; src: url('../../resources/caption-fonts/youngserif/font.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+.caption-style-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 12px; }
+.caption-style-card { display: grid; justify-items: center; align-content: center; min-height: 62px; padding: 4px; text-align: center; }
+.caption-style-card .caption-sample { display: block; font-size: 1.22rem; line-height: 1.2; }
+.caption-style-card small { font-size: .70rem; }
+.caption-style-card[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+.caption-preview-sample { display: block; padding: 8px; margin-bottom: 8px; border-radius: 6px; background: #17151e; text-align: center; font-size: 1.25rem; }

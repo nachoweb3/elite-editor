@@ -103,11 +103,15 @@ export function partKey({source, clip, width, height, filter, hasAudio, encoderV
   });
 }
 
-export function compositeKey({parts, words, settings, duration, width, height, fps, quality, willDecorate, music, tracks, title, soundEffects, audioPlan, assets}) {
+export function compositeKey({parts, words, settings, captionTrack, graphics, brand, layerInputs, duration, width, height, fps, quality, willDecorate, music, tracks, title, soundEffects, audioPlan, assets}) {
   return cacheHash({
-    version: 6,
+    version: 10,
     parts,
     words,
+    captionTrack,
+    graphics,
+    brand,
+    layerInputs,
     settings,
     duration,
     width,

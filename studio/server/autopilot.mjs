@@ -41,7 +41,7 @@ export async function autopilot(id,report,{reviewOnly=false,signal,options={}}={
   const useMusic=typeof options.music==='boolean'?options.music:true;
   const useBroll=options.broll!==false;
 
-  p.settings={...defaults,...face,beautyAuto:useMaxBeauty,language:'es',profile,fit:'contain',subtitle:subTemplate,subtitlePosition:subPosition,style:'CINEMATIC',transition:0,cleanAudio:p.media.audio,subtitles:useSubtitles,
+  p.settings={...defaults,...face,beautyAuto:useMaxBeauty,language:'es',profile,fit:'contain',subtitle:subTemplate,subtitlePosition:subPosition,captionFont:p.settings.captionFont||'',captionAccent:p.settings.captionAccent||'',captionMode:p.settings.captionMode||'',captionScale:p.settings.captionScale??1,authoring:p.settings.authoring,layers:p.settings.layers,voiceMix:p.settings.voiceMix,style:'CINEMATIC',transition:0,cleanAudio:p.media.audio,subtitles:useSubtitles,
     encoder:p.settings.encoder??defaults.encoder,frameRate:p.settings.frameRate??defaults.frameRate,exportQuality:p.settings.exportQuality??defaults.exportQuality};
   p.automatic={status:'working',decisions:[],startedAt:new Date().toISOString()};await save(p);
   report('[agente] Modo autónomo: analizando voz, silencios, imagen y discurso');

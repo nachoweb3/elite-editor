@@ -44,14 +44,18 @@ export async function uploadedProxy({req,name}){
 
 // Compatible media streams straight from the original. Other containers get
 // a browser-compatible copy at the same dimensions and cadence.
-export async function projectProxy(p){
+export async function projectProxy(p,{light=false}={}){
   if(!p.source)throw Error('El proyecto no tiene un vídeo original');
   const extension=path.extname(p.source).toLowerCase();
-  if(extension==='.mp4'&&p.media?.codec==='h264'
-    ||extension==='.webm'&&['vp8','vp9','av1'].includes(p.media?.codec))return p.source;
+  const browserCompatible=(extension==='.mp4'&&p.media?.codec==='h264') ||
+    (extension==='.webm'&&['vp8','vp9','av1'].includes(p.media?.codec));
+  if(browserCompatible&&(!light||p.media.width<=1280&&p.media.height<=720))return p.source;
   if(requiresExtendedColor(await sourceMedia(p)))return p.source;
+  const encoding=light ? browserEncoding.map(arg=>arg.startsWith('pad=')
+    ? "scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
+    : arg==='16'?'23':arg) : browserEncoding;
   const stat=await fsp.stat(p.source);
-  const key=createHash('sha1').update(`native:${p.id}:${stat.size}:${stat.mtimeMs}`).digest('hex').slice(0,16);
+  const key=createHash('sha1').update(`${light?'light720-v1':'native'}:${p.id}:${stat.size}:${stat.mtimeMs}`).digest('hex').slice(0,16);
   const dir=path.join(ROOT,'cache','proxies');
   const target=path.join(dir,`${p.id}-${key}.mp4`);
   try{const existing=await fsp.stat(target);if(existing.size>0)return target;}catch{}
@@ -61,7 +65,7 @@ export async function projectProxy(p){
     await fsp.mkdir(dir,{recursive:true});
     const temp=target+'.part.mp4';
     try{
-      await run('ffmpeg',['-hide_banner','-loglevel','error','-y','-i',p.source,...browserEncoding,temp]);
+      await run('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-y','-i',p.source,...encoding,temp]);
       const result=await fsp.stat(temp);
       if(!result.size)throw Error('El proxy quedó vacío');
       await fsp.rename(temp,target);

@@ -9,9 +9,10 @@ const MAX_ENTRIES=500;
 const MAX_MANIFEST_BYTES=12_000_000;
 const VERSION=2;
 const VIDEO_TYPES=new Set(['.mp4','.mov','.mkv','.webm','.m4v']);
+const IMAGE_TYPES=new Set(['.png','.jpg','.jpeg','.webp']);
 const AUDIO_TYPES=new Set(['.mp3','.wav','.m4a','.ogg','.aac','.flac','.opus']);
 const slug=value=>String(value||'proyecto').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._ -]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'proyecto';
-const assetIds=project=>new Set([project.settings?.musicId,...(project.audioTracks||[]).map(track=>track.assetId)].filter(Boolean));
+const assetIds=project=>new Set([project.settings?.musicId,...(project.audioTracks||[]).map(track=>track.assetId),...(project.settings?.layers||[]).filter(layer=>layer.input==='asset').map(layer=>layer.sourceId)].filter(Boolean));
 const assetVisible=(asset,ownerId)=>!asset.ownerId||asset.ownerId===ownerId;
 
 async function stage(prefix){
@@ -58,7 +59,7 @@ function portableDirection(automatic){
 
 export async function packageProject(id){
   const p=await load(id);
-  for(const sourceId of new Set(p.clips.map(clip=>clip.sourceId).filter(sourceId=>sourceId&&sourceId!==id))){
+  for(const sourceId of new Set([...p.clips.flatMap(clip=>[clip.sourceId,clip.audio?.sourceId]),...(p.settings.layers||[]).filter(layer=>layer.input==='project').map(layer=>layer.sourceId)].filter(sourceId=>sourceId&&sourceId!==id))){
     // A duplicated project can point at another project backed by the same file.
     const reference=await load(sourceId).catch(()=>null);
     if(!p.source||!reference||reference.ownerId!==p.ownerId||reference.source!==p.source){
@@ -87,8 +88,10 @@ export async function packageProject(id){
     const names=new Set();
     for(const id of ids){
       const asset=assets.find(item=>item.id===id&&assetVisible(item,p.ownerId));
-      if(!asset?.file||!AUDIO_TYPES.has(path.extname(asset.file).toLowerCase())||!Number.isFinite(asset.duration)||asset.duration<=0){
-        throw new Error('Falta un audio del montaje. Vuelve a importarlo o quítalo antes de crear el paquete.');
+      const ext=path.extname(asset?.file||'').toLowerCase();
+      const valid=asset?.kind==='broll'?(VIDEO_TYPES.has(ext)||IMAGE_TYPES.has(ext)):(AUDIO_TYPES.has(ext)&&Number.isFinite(asset?.duration)&&asset.duration>0);
+      if(!asset?.file||!valid){
+        throw new Error('Falta un recurso del montaje. Vuelve a importarlo o quítalo antes de crear el paquete.');
       }
       const base=path.basename(asset.file);
       const name=names.has(base.toLowerCase())?randomUUID()+path.extname(base):base;
@@ -102,7 +105,8 @@ export async function packageProject(id){
       ...data,
       packageVersion:VERSION,
       source,
-      clips:p.clips.map(clip=>({...clip,sourceId:id})),
+      settings:{...p.settings,...(p.settings.layers&&{layers:p.settings.layers.map(layer=>layer.input==='project'?{...layer,sourceId:id}:layer)})},
+      clips:p.clips.map(clip=>({...clip,sourceId:id,...(clip.audio&&{audio:{...clip.audio,sourceId:id}})})),
       automatic:portableDirection(p.automatic),
       artifacts:{},
       jobs:[],
@@ -196,6 +200,7 @@ export async function importPackage(zipPath,user){
       return {
         ...clip,
         sourceId:legacy?.id||id,
+        ...(clip.audio&&{audio:{...clip.audio,sourceId:clip.audio.sourceId===oldId?id:clip.audio.sourceId}}),
         sourceName:legacy?.name||mediaName,
         sourceDuration:duration,
         start,end,
@@ -228,13 +233,14 @@ export async function importPackage(zipPath,user){
       }
       const file=await archiveFile(staging,item.file,'assets');
       const ext=file&&path.extname(file).toLowerCase();
-      if(!file||!AUDIO_TYPES.has(ext)||!Number.isFinite(item.duration)||item.duration<=0){
+      const valid=item.kind==='broll'?(VIDEO_TYPES.has(ext)||IMAGE_TYPES.has(ext)):(AUDIO_TYPES.has(ext)&&Number.isFinite(item.duration)&&item.duration>0);
+      if(!file||!valid){
         throw new Error('No se puede leer el audio «'+String(item.name||'Importado')+'» del paquete.');
       }
       const assetId=randomUUID();
       const destination=path.join(INPUT_ROOT,'assets',assetId+ext);
       entries.push({
-        id:assetId,name:typeof item.name==='string'?item.name:'Audio importado',kind:item.kind==='music'?'music':'sound',
+        id:assetId,name:typeof item.name==='string'?item.name:'Audio importado',kind:item.kind==='music'?'music':item.kind==='broll'?'broll':'sound',
         duration:item.duration,license:typeof item.license==='string'&&item.license?item.license:'Incluido en el paquete',
         tags:Array.isArray(item.tags)?item.tags.filter(tag=>typeof tag==='string'):[],file:destination,ownerId:user.id,
       });
@@ -245,6 +251,7 @@ export async function importPackage(zipPath,user){
       const local=remap.has(settings.musicId)?null:(await readAssets()).find(asset=>asset.id===settings.musicId&&assetVisible(asset,user.id));
       settings.musicId=remap.get(settings.musicId)||local?.id||null;
     }
+    if(settings.layers)settings.layers=settings.layers.map(layer=>({...layer,sourceId:layer.input==='project'?id:remap.get(layer.sourceId)}));
     const {composition,enhancedSource,packageVersion,...data}=raw;
     const project={
       ...data,

@@ -1,15 +1,27 @@
+import {curveValue,transformAt} from '../../shared/advanced-edit.mjs';
+import {GraphicLayer} from './GraphicLayer';
+import {CAPTION_FONTS} from '../../shared/captions.mjs';
+import {brandWordmark,type Brand} from '../../shared/authoring.mjs';
 import {AbsoluteFill,Audio,Img,Sequence,Video,useCurrentFrame,useVideoConfig} from 'remotion';
 import type {CSSProperties} from 'react';
 import {CLIP_TRANSITIONS,type ClipTransitionType} from '../../shared/transitions.mjs';
 import {ChromaMedia} from './Chroma';
-import type {CompositionAudio,CompositionClip,CompositionSpec,CompositionVisual,Word} from './types';
+import {Caption} from './Caption';
+import type {CompositionAudio,CompositionClip,CompositionSpec,CompositionVisual} from './types';
 
 const clamp=(value:number,min=0,max=1)=>Math.min(max,Math.max(min,value));
 
-export function BrandTitle({title}:{title:string}){return <><div style={{position:'absolute',top:50,left:55,fontSize:27,letterSpacing:6,color:'#D8DCE3'}}>NACHO / WEB3</div>{title?<div style={{position:'absolute',top:180,left:60,right:60,textAlign:'center',fontSize:52,fontWeight:800,textShadow:'0 3px 8px #000'}}>{title}</div>:null}</>;}
-export function Caption({words,template,position}:{words:Word[];template:string;position:string}){const frame=useCurrentFrame(),{fps}=useVideoConfig(),t=frame/fps;const groups:Word[][]=[];let group:Word[]=[];for(const word of words){if(group.length&&(group.length>=5||word.start-group.at(-1)!.end>.6||group.map(w=>w.word).join('').length+word.word.length>42)){groups.push(group);group=[];}group.push(word);}if(group.length)groups.push(group);const current=groups.find(g=>t>=g[0].start&&t<g.at(-1)!.end);if(!current)return null;return <div style={{position:'absolute',left:'7%',right:'7%',...(position==='top'?{top:'8%'}:{bottom:template==='Tutorial'?'4%':'13%'}),fontSize:58,textAlign:'center',fontFamily:'Arial',fontWeight:700,textShadow:'0 3px 5px #08090D, 2px 0 #08090D, -2px 0 #08090D'}}>{current.map((w,i)=><span key={i} style={{color:t>=w.start?'#A020F0':'#fff'}}>{w.word.trim()} </span>)}</div>;}
+export function BrandTitle({title,brand}:{title:string;brand?:Brand|null}) {
+ const {width,height}=useVideoConfig();
+ const font=CAPTION_FONTS.find(font=>font.id===brand?.font);
+ const metrics=brand ? brandWordmark(width,height) : {left:55,top:50,size:27,spacing:6};
+ return <>
+  <div style={{position:'absolute',top:metrics.top,left:metrics.left,fontSize:metrics.size,letterSpacing:metrics.spacing,color:brand?.text||'#D8DCE3',fontFamily:font?'caption-'+font.id:undefined,fontWeight:font?.weight}}>{brand?.name || 'NACHO / WEB3'}</div>
+  {title?<div style={{position:'absolute',top:180,left:60,right:60,textAlign:'center',fontSize:52,fontWeight:800,textShadow:'0 3px 8px #000'}}>{title}</div>:null}
+ </>;
+}
 
-function ClipLayer({clip}:{clip:CompositionClip}){
+function ClipLayer({clip,voiceMix}:{clip:CompositionClip;voiceMix:CompositionSpec['voiceMix']}){
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),t=frame/fps,length=Math.max(1/fps,clip.duration),enter=clip.transition.in,leave=clip.transition.out;
  const enterProgress=enter?clamp(t/enter.duration):1;
  const leaveProgress=leave?clamp((t-(length-leave.duration))/leave.duration):0;
@@ -26,7 +38,17 @@ function ClipLayer({clip}:{clip:CompositionClip}){
  return <AbsoluteFill style={{background:'#000',overflow:'hidden'}}>
   <AbsoluteFill style={{background:'#08090D',...entranceStyle(enter?.type,enterProgress)}}>
    <AbsoluteFill style={{transform:`translateX(${motionX}%) translateY(${motionY}%) scale(${motionScale})`}}>
-    <Video src={clip.src} trimBefore={Math.round(clip.start*fps)} durationInFrames={Math.round(clip.duration*fps)} style={{width:'100%',height:'100%',objectFit:video.fit,objectPosition:`${video.cropX*100}% ${video.cropY*100}%`,transform:`scale(${video.zoom})`,filter:`brightness(${1+video.exposure}) contrast(${video.contrast}) saturate(${video.saturation})`}}/>
+    {(clip.rates||[{start:clip.start,at:0,duration:clip.duration,rate:1}]).map((part,index)=>{
+      const from=Math.round(part.at*fps);
+      const count=Math.round((part.at+part.duration)*fps)-from;
+      if(count<1)return null;
+      const volume=(frame:number)=>curveValue(1,voiceMix?.automation||[],clip.from+part.at+frame/fps,'gain');
+      return <Sequence key={index} from={from} durationInFrames={count} layout="none">
+       <Video src={clip.src} trimBefore={Math.round(part.start*fps)} playbackRate={part.rate} muted={!!clip.cameraAudio}
+        volume={volume} style={{width:'100%',height:'100%',objectFit:video.fit,objectPosition:(video.cropX*100)+'% '+(video.cropY*100)+'%',transform:'scale('+video.zoom+')',filter:'brightness('+(1+video.exposure)+') contrast('+video.contrast+') saturate('+video.saturation+')'}}/>
+       {clip.cameraAudio&&<Audio src={clip.cameraAudio.src} trimBefore={Math.round((clip.cameraAudio.start+part.start-clip.start)*fps)} playbackRate={part.rate} volume={volume}/>}
+      </Sequence>;
+    })}
    </AbsoluteFill>
   </AbsoluteFill>
   {preset?.kind==='fade'&&enterProgress<1?<AbsoluteFill style={{background:preset.color,opacity:1-enterProgress}}/>:null}
@@ -61,10 +83,25 @@ function Visual({visual}:{visual:CompositionVisual}){
  return <Video src={visual.src} muted playsInline style={style}/>;
 }
 
+function LayerVisual({layer}:{layer:CompositionSpec['layers'][number]}) {
+ const {fps}=useVideoConfig(),time=useCurrentFrame()/fps;
+ const look=transformAt(layer,time);
+ const mask=layer.mask;
+ const maskX=mask?curveValue(mask.x,mask.track||[],time,'x'):0,maskY=mask?curveValue(mask.y,mask.track||[],time,'y'):0;
+ const clipPath=mask ? mask.shape==='ellipse'
+    ? 'ellipse('+(mask.w*50)+'% '+(mask.h*50)+'% at '+((maskX+mask.w/2)*100)+'% '+((maskY+mask.h/2)*100)+'%)'
+    : 'inset('+(maskY*100)+'% '+((1-maskX-mask.w)*100)+'% '+((1-maskY-mask.h)*100)+'% '+(maskX*100)+'%)'
+    : undefined;
+ const style:CSSProperties={display:'block',maxWidth:'100%',maxHeight:'100%',width:'auto',height:'auto',clipPath};
+ return <div data-pro-layer={layer.id} style={{position:'absolute',left:(look.x*100)+'%',top:(look.y*100)+'%',width:(look.scale*100)+'%',height:(look.scale*100)+'%',transform:'translate(-50%,-50%)',opacity:look.opacity,display:'grid',placeItems:'center'}}>
+  {layer.chroma?<ChromaMedia src={layer.src+(layer.offset?'#t='+layer.offset:'')} image={layer.image} chroma={{enabled:true,color:layer.keyColor||'#00ff00',similarity:.26,blend:.12}} style={style}/>:layer.image?<Img src={layer.src} style={style}/>:<Video src={layer.src} muted trimBefore={Math.round(layer.offset*fps)} style={style}/>}
+ </div>;
+}
+
 function AudioEvent({event}:{event:CompositionAudio}){
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),t=frame/fps,length=Math.max(1/fps,event.duration);
  const fadeIn=Math.min(event.fadeIn||0,length/2),fadeOut=Math.min(event.fadeOut||0,length/2);
- const gain=event.volume*Math.min(1,fadeIn?clamp(t/fadeIn):1,fadeOut?clamp((length-t)/fadeOut):1);
+ const gain=event.volume*curveValue(1,event.mix?.automation||[],t,'gain')*Math.min(1,fadeIn?clamp(t/fadeIn):1,fadeOut?clamp((length-t)/fadeOut):1);
  return <Audio src={event.src} trimBefore={Math.round((event.sourceIn||0)*fps)} durationInFrames={Math.max(1,Math.round(length*fps))} volume={gain} loop={event.loop===true} useWebAudioApi crossOrigin="anonymous"/>;
 }
 
@@ -77,10 +114,12 @@ export function CompositionRenderer({composition}:{composition:CompositionSpec|n
  const frame=useCurrentFrame(),{fps}=useVideoConfig();
  if(!composition)return null;
  return <AbsoluteFill style={{background:'#08090D',color:'#D8DCE3',fontFamily:'Arial',overflow:'hidden'}}>
-  {composition.timeline.map(clip=><Sequence key={clip.id} from={clip.fromFrames} durationInFrames={clip.frames} premountFor={20}><ClipLayer clip={clip}/></Sequence>)}
+  {composition.timeline.map(clip=><Sequence key={clip.id} from={clip.fromFrames} durationInFrames={clip.frames} premountFor={20}><ClipLayer clip={clip} voiceMix={composition.voiceMix}/></Sequence>)}
   {composition.visuals.map(visual=><Sequence key={visual.id} from={Math.round(visual.at*fps)} durationInFrames={Math.max(1,Math.round(visual.duration*fps))} premountFor={20}><Visual visual={visual}/></Sequence>)}
+  {composition.layers.filter(layer=>layer.at<composition.duration).map(layer=><Sequence key={layer.id} from={Math.round(layer.at*fps)} durationInFrames={Math.max(1,Math.round(Math.min(layer.duration,composition.duration-layer.at)*fps))}><LayerVisual layer={layer}/></Sequence>)}
   <AudioPlan events={composition.audio}/>
-  <BrandTitle title={frame<fps*3?composition.captions.title:''}/>
-  {composition.captions.enabled?<Caption words={composition.words} template={composition.captions.template} position={composition.captions.position}/>:null}
+  <BrandTitle title={frame<fps*3?composition.captions.title:''} brand={composition.brand}/>
+  <GraphicLayer graphics={composition.graphics} brand={composition.brand}/>
+  {composition.captions.enabled?<Caption cues={composition.captionTrack} settings={{...composition.captions,subtitle:composition.captions.template,subtitlePosition:composition.captions.position}}/>:null}
  </AbsoluteFill>;
 }

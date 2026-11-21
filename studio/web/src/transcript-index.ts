@@ -1,3 +1,4 @@
+import {editDuration,sourceToTime} from '../../shared/advanced-edit.mjs';
 import {clock,searchText,type SourceClip} from './timeline.ts';
 import type {Segment} from './types';
 
@@ -10,7 +11,9 @@ export function indexMontageTranscript(clips:SourceClip[],sources:ReadonlyMap<st
  let offset=0;
  for(const clip of clips){
   if(!clip.enabled)continue;
-  const sourceId=clip.sourceId||projectId;
+  const sourceId=clip.audio?.sourceId||clip.sourceId||projectId;
+  const shift=clip.audio?clip.audio.start-clip.start:0;
+  const sourceStart=clip.start+shift,sourceEnd=clip.end+shift;
   let transcript=prepared.get(sourceId);
   if(!transcript){
    const segments=[...(sources.get(sourceId)||[])].sort((a,b)=>a.start-b.start);
@@ -23,20 +26,20 @@ export function indexMontageTranscript(clips:SourceClip[],sources:ReadonlyMap<st
   let low=0,high=segments.length;
   while(low<high){
    const mid=Math.floor((low+high)/2);
-   if(ends[mid]<=clip.start)low=mid+1;
+   if(ends[mid]<=sourceStart)low=mid+1;
    else high=mid;
   }
-  for(let i=low;i<segments.length&&segments[i].start<clip.end;i++){
+  for(let i=low;i<segments.length&&segments[i].start<sourceEnd;i++){
    const segment=segments[i];
-   if(segment.end<=clip.start)continue;
-   const partial=segment.start<clip.start||segment.end>clip.end;
-   const words=partial?segment.words?.filter(word=>word.start<clip.end&&word.end>clip.start):null;
+   if(segment.end<=sourceStart)continue;
+   const partial=segment.start<sourceStart||segment.end>sourceEnd;
+   const words=partial?segment.words?.filter(word=>word.start<sourceEnd&&word.end>sourceStart):null;
    const text=(words?.length?words.map(word=>word.word).join(' '):partial&&segment.words?.length?'':segment.text).trim();
    if(!text)continue;
-   const start=Math.max(clip.start,words?.[0]?.start??segment.start);
-   index.push({id:`${clip.id}:${i}`,time:offset+start-clip.start,text,searchable:searchText(text)});
+   const start=Math.max(sourceStart,words?.[0]?.start??segment.start);
+   index.push({id:`${clip.id}:${i}`,time:offset+sourceToTime(clip,start-shift),text,searchable:searchText(text)});
   }
-  offset+=clip.end-clip.start;
+  offset+=editDuration(clip);
  }
  return index.sort((a,b)=>a.time-b.time);
 }

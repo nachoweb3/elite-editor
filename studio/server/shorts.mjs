@@ -5,7 +5,7 @@ import {CACHE_ROOT,OUTPUT_ROOT,SUBTITLES_ROOT,load,save,probe,run} from './core.
 import {nvenc} from './engine.mjs';
 import {sourceAudioFilters,sourceVideoFilters} from './source-settings.mjs';
 import {sampleFaces} from './face-safe.mjs';
-import {remapWords,ass,srt} from './subtitles.mjs';
+import {remapWords,ass,srt,stageCaptionFont} from './subtitles.mjs';
 import {throwIfCancelled} from './render-cache.mjs';
 import {sourceDimensions} from '../shared/source-format.mjs';
 import {mediaFrameRate,outputFrameRate,outputQuality,requiresExtendedColor,sourceMedia,UNSUPPORTED_COLOR,videoEncodingArgs} from './render-format.mjs';
@@ -514,7 +514,7 @@ async function renderOne(project, owner, source, short, report, {signal} = {}) {
     cropY: 0.5,
     subtitles: true,
     subtitle: project.settings.subtitle || 'Viral',
-    subtitlePosition: 'bottom',
+    subtitlePosition: project.settings.subtitlePosition || 'bottom',
     title: short.hook,
     musicId: null,
     musicVolume: 0,
@@ -544,6 +544,7 @@ async function renderOne(project, owner, source, short, report, {signal} = {}) {
     sample,
   });
   const {width, height, fps, quality} = shortOutputFormat(reframe, source, settings);
+  await stageCaptionFont(dir, settings);
   await fs.writeFile(assPath, ass(words, settings, width, height, duration), 'utf8');
   await fs.writeFile(srtPath, srt(words), 'utf8');
   sayShort(`Reencuadre ${reframe.mode === 'face' ? 'siguiendo la cara' : 'siguiendo la pantalla'} · ${reframe.cropW}x${reframe.cropH} → ${width}x${height} · ${Number(fps.toFixed(2))} fps`);
@@ -556,7 +557,7 @@ async function renderOne(project, owner, source, short, report, {signal} = {}) {
     ...sourceVideoFilters(settings),
     `fps=${fps}`,
     'format=yuv420p',
-    'ass=filename=captions.ass',
+    'ass=filename=captions.ass:fontsdir=fonts',
   ].filter(Boolean);
   const audioFilters = ['aresample=48000', 'asetpts=PTS-STARTPTS', ...sourceAudioFilters(settings)];
   const input = ['-hide_banner', '-nostdin', '-y', '-ss', String(short.start), '-i', owner.source];
