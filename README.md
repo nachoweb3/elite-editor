@@ -5,11 +5,6 @@
 <p align="center"><strong>A local-first video editor with a timeline you control and an AI assistant you can review.</strong></p>
 <p align="center"><a href="README.es.md">Español</a> · <a href="#quick-start-windows">Quick start</a> · <a href="docs/GETTING_STARTED.es.md">First-edit guide / Guía</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/ROADMAP.md">Roadmap</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 
-## Preview
-
-<p align="center"><img src="docs/screenshot.png" alt="Elite Editor landing page" width="100%"></p>
-
-
 ## Elite Editor Studio for Windows
 
 The Studio beta combines automatic editing, multipart recording import and manual timeline review in one local workspace. [Download the Windows ZIP](https://github.com/nachoweb3/elite-editor/releases/tag/v0.3.0-beta.5) or [build from the Studio source](studio/README.md). Studio uses a local account to keep projects on your machine.
@@ -42,7 +37,7 @@ The OpenCut-based editor below also runs independently. It includes browser-loca
 - **Find audio faster:** category filters, duration sorting, author/collection search and browser-local favorites.
 - **Generate optional assets:** the Open Generative AI catalog adapter exposes selected image/video models through MuAPI. Local editing does not require a provider key.
 
-The universe artwork above is brand artwork, not an application screenshot. We do not publish private project screenshots or claim features that have not been validated.
+The banner at the top is brand artwork. The GIF above shows the app with a test clip.
 
 ## Quick start (Windows)
 
