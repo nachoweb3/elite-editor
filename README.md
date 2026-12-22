@@ -1,7 +1,14 @@
 <p align="center"><img src="docs/brand/elite-editor.svg" alt="Elite Editor — Created totally free by @nacho_web3. Innovation is our flag." width="100%"></p>
 
+<p align="center"><img src="docs/demo.gif" alt="Elite Editor demo" width="100%"></p>
+
 <p align="center"><strong>A local-first video editor with a timeline you control and an AI assistant you can review.</strong></p>
 <p align="center"><a href="README.es.md">Español</a> · <a href="#quick-start-windows">Quick start</a> · <a href="docs/GETTING_STARTED.es.md">First-edit guide / Guía</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/ROADMAP.md">Roadmap</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+
+## Preview
+
+<p align="center"><img src="docs/screenshot.png" alt="Elite Editor landing page" width="100%"></p>
+
 
 ## Elite Editor Studio for Windows
 
