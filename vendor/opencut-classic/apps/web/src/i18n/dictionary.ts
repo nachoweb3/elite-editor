@@ -34,6 +34,14 @@ export const EN: Record<string, string> = {
 		"Read the transcript, remove filler words and pauses in one click, publish with chapters and a thumbnail. A full timeline, an assistant you review before applying, and everything happens on your machine.",
 	"Empezar a editar →": "Start editing →",
 	"Instalar en Windows": "Install for Windows",
+	"Demo · Vídeo": "Demo · Video",
+	"El flujo completo": "The full workflow",
+	"Mira cómo Elite Editor importa un clip, quita frases de la transcripción con Whisper local y exporta el MP4 en 73 segundos.":
+		"See how Elite Editor imports a clip, cuts lines in the transcript with local Whisper and exports the MP4 in 73 seconds.",
+	"Demo (73 s, con audio): importa un clip, quita dos frases de la transcripción y exporta el MP4.":
+		"Demo (73 s, with audio): import a clip, cut two lines from the transcript and export the MP4.",
+	"Tu navegador no puede reproducir este vídeo.": "Your browser cannot play this video.",
+	"Descargar el MP4": "Download the MP4",
 	"Ver cómo funciona": "See how it works",
 	"◆ Código abierto · MIT": "◆ Open source · MIT",
 	"◆ Sin cuenta": "◆ No account",

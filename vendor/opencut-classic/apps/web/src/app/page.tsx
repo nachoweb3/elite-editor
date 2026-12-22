@@ -187,6 +187,44 @@ export default async function Home() {
 				</div>
 			</section>
 
+			{/* ------------------------------ Film ----------------------------- */}
+			<section id="demo" className="lp-section lp-film-section">
+				<div className="lp-wrap">
+					<p className="lp-kicker">Demo · Vídeo</p>
+					<h2 className="lp-h2">El flujo completo</h2>
+					<p className="lp-lead">
+						Mira cómo Elite Editor importa un clip, quita frases de la transcripción con
+						Whisper local y exporta el MP4 en 73 segundos.
+					</p>
+					<figure className="lp-film">
+						<video
+							controls
+							preload="metadata"
+							playsInline
+							poster="/landing/demo-text-edit-poster.jpg"
+							width={1280}
+							height={720}
+							aria-label="Vídeo demo de Elite Editor: importar un clip, cortar frases en la transcripción con Whisper local y exportar el MP4 (73 s, con audio)"
+						>
+							<source src="/landing/demo-text-edit.mp4" type="video/mp4" />
+							Tu navegador no puede reproducir este vídeo.{" "}
+							<a href="/landing/demo-text-edit.mp4" download>
+								Descargar el MP4
+							</a>
+							.
+						</video>
+						<figcaption>
+							Demo (73 s, con audio): importa un clip, quita dos frases de la transcripción y
+							exporta el MP4.{" "}
+							<a href="/landing/demo-text-edit.mp4" download>
+								Descargar el MP4
+							</a>
+							.
+						</figcaption>
+					</figure>
+				</div>
+			</section>
+
 			{/* ----------------------------- Marquee --------------------------- */}
 			<div className="lp-marquee" aria-hidden>
 				<div className="lp-marquee-track">

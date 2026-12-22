@@ -83,6 +83,13 @@
 .lp-chapters b { color: var(--xeno-mint); font-weight: 500; margin-right: 1cqw; }
 .lp-note { margin-top: 0.8rem; text-align: center; font-family: var(--xeno-font-mono); font-size: 0.62rem; letter-spacing: 0.14em; color: #66729a; text-transform: uppercase; }
 
+/* ------------------------------- Film demo --------------------------------- */
+.lp-film-section { padding-top: 0; }
+.lp-film { margin: 2rem 0 0; max-width: 62rem; border-radius: 16px; overflow: hidden; border: 1px solid rgb(150 160 255 / 0.24); background: linear-gradient(180deg, rgb(15 18 42 / 0.94), rgb(6 8 22 / 0.96)); box-shadow: 0 40px 100px -45px #000, 0 0 70px -30px rgb(94 255 200 / 0.35); }
+.lp-film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #03040b; }
+.lp-film figcaption { padding: 1rem 1.2rem; color: #aab6d8; font-size: 0.88rem; line-height: 1.55; border-top: 1px solid rgb(150 160 255 / 0.14); }
+.lp-film figcaption a { color: var(--xeno-mint); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
 /* Floating stickers around the mockup */
 .lp-float { position: absolute; z-index: 5; pointer-events: none; filter: drop-shadow(0 18px 24px rgb(0 0 0 / 0.5)); animation: lp-bob 6.5s ease-in-out infinite; animation-delay: var(--d, 0s); width: var(--s, 150px); }
 @keyframes lp-bob { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 2deg)); } }

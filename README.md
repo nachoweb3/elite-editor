@@ -9,8 +9,8 @@
 
 The Studio beta combines automatic editing, multipart recording import and manual timeline review in one local workspace. [Download the Windows ZIP](https://github.com/nachoweb3/elite-editor/releases/tag/v0.3.0-beta.5) or [build from the Studio source](studio/README.md). Studio uses a local account to keep projects on your machine.
 
-<p align="center"><a href="docs/demo-text-edit.mp4"><img src="docs/demo-text-edit.gif" alt="Text-editing demo: import a clip, cut a line in the transcript and export the MP4 (37 s)" width="100%"></a></p>
-<p align="center"><sub>▶ Text-editing demo (37 s, with sound): import a clip, remove a line from the transcript with local Whisper, export the MP4. <a href="docs/demo-text-edit.mp4">Open the MP4</a>.</sub></p>
+<p align="center"><a href="docs/demo-text-edit.mp4"><img src="docs/demo-text-edit.gif" alt="Text-editing demo: import a clip, cut two lines in the transcript and export the MP4 (73 s)" width="100%"></a></p>
+<p align="center"><sub>▶ Text-editing demo (73 s, with sound): import a clip, remove two lines from the transcript with local Whisper and export the MP4. <a href="docs/demo-text-edit.mp4">Open the MP4</a>.</sub></p>
 
 The OpenCut-based editor below also runs independently. It includes browser-local projects, native timeline features and an optional local processing backend. Both offer free local editing. Optional external generation uses your own provider key and may incur provider charges.
 
