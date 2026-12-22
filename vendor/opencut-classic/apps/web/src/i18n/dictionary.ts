@@ -33,6 +33,7 @@ export const EN: Record<string, string> = {
 	"Lee la transcripción, quita muletillas y pausas con un clic, publica con capítulos y miniatura. Una timeline completa, un asistente que revisas antes de aplicar y todo ocurre en tu equipo.":
 		"Read the transcript, remove filler words and pauses in one click, publish with chapters and a thumbnail. A full timeline, an assistant you review before applying, and everything happens on your machine.",
 	"Empezar a editar →": "Start editing →",
+	"Instalar en Windows": "Install for Windows",
 	"Ver cómo funciona": "See how it works",
 	"◆ Código abierto · MIT": "◆ Open source · MIT",
 	"◆ Sin cuenta": "◆ No account",

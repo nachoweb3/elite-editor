@@ -25,6 +25,10 @@
 .lp-btn-primary:hover { background-position: 100% 0; transform: translateY(-2px); box-shadow: 0 0 0 1px rgb(94 255 200 / 0.9), 0 14px 48px -8px rgb(56 232 255 / 0.9); }
 .lp-btn-ghost { border: 1px solid rgb(167 139 250 / 0.4); background: rgb(255 255 255 / 0.03); backdrop-filter: blur(8px); }
 .lp-btn-ghost:hover { border-color: rgb(94 255 200 / 0.8); box-shadow: 0 0 28px -8px rgb(94 255 200 / 0.8); transform: translateY(-2px); }
+.lp-btn-star { border: 1px solid rgb(255 212 59 / 0.55); background: rgb(255 212 59 / 0.08); color: #ffe08a !important; backdrop-filter: blur(8px); white-space: nowrap; }
+.lp-btn-star:hover { border-color: #ffd43b; box-shadow: 0 0 28px -8px rgb(255 212 59 / 0.8); transform: translateY(-2px); }
+.lp-nav-star { display: none; }
+@media (min-width: 1120px) { .lp-nav-star { display: inline-flex; } }
 
 /* ---------------------------------- Hero ---------------------------------- */
 .lp-hero { padding-block: clamp(3rem, 7vw, 6rem) clamp(3rem, 6vw, 5rem); position: relative; }

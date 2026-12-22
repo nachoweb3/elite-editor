@@ -18,6 +18,9 @@ import { emojiCatalogue } from "@/stickers/providers/emoji-data";
 import { MEME_WORDS } from "@/stickers/providers/elite-pack";
 import "./landing.css";
 
+const REPO_URL = "https://github.com/nachoweb3/elite-editor";
+const INSTALL_URL = `${REPO_URL}#quick-start-windows`;
+
 export const metadata: Metadata = {
 	title: "Elite Editor · Edit your video like a document",
 	description:
@@ -98,6 +101,15 @@ export default async function Home() {
 					</nav>
 					<div className="flex items-center gap-2">
 						<LanguageToggle className="lp-btn lp-btn-ghost !px-4 !py-2" />
+						<a
+							className="lp-btn lp-btn-star lp-nav-star !px-4 !py-2"
+							href={REPO_URL}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label="Star Elite Editor on GitHub"
+						>
+							<span aria-hidden="true">★</span> Star on GitHub
+						</a>
 						<Link href="/projects" className="lp-btn lp-btn-primary">
 							Empezar
 						</Link>
@@ -138,6 +150,23 @@ export default async function Home() {
 							<Link href="/projects" className="lp-btn lp-btn-primary">
 								Empezar a editar →
 							</Link>
+							<a
+								href={INSTALL_URL}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="lp-btn lp-btn-ghost"
+							>
+								Instalar en Windows <span aria-hidden="true">↓</span>
+							</a>
+							<a
+								href={REPO_URL}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="lp-btn lp-btn-star"
+								aria-label="Star Elite Editor on GitHub"
+							>
+								<span aria-hidden="true">★</span> Star on GitHub
+							</a>
 							<a href="#como" className="lp-btn lp-btn-ghost">
 								Ver cómo funciona
 							</a>
@@ -446,6 +475,18 @@ export default async function Home() {
 					</p>
 					<div className="lp-cta" style={{ justifyContent: "center" }}>
 						<Link href="/projects" className="lp-btn lp-btn-primary">Crear mi primer proyecto →</Link>
+						<a href={INSTALL_URL} target="_blank" rel="noopener noreferrer" className="lp-btn lp-btn-ghost">
+							Instalar en Windows <span aria-hidden="true">↓</span>
+						</a>
+						<a
+							href={REPO_URL}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="lp-btn lp-btn-star"
+							aria-label="Star Elite Editor on GitHub"
+						>
+							<span aria-hidden="true">★</span> Star on GitHub
+						</a>
 						<Link href="/guide" className="lp-btn lp-btn-ghost">Guía de primeros pasos</Link>
 					</div>
 				</div>
