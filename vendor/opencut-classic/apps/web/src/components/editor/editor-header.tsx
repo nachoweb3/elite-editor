@@ -26,7 +26,8 @@ import { ShortcutsDialog } from "@/actions/components/shortcuts-dialog";
 import Image from "next/image";
 import { cn } from "@/utils/ui";
 import {useAssetsPanelStore} from "./panels/assets/assets-panel-store";
-import {usePropertiesStore} from './panels/properties/stores/properties-store';
+import { usePropertiesStore } from './panels/properties/stores/properties-store';
+import { LanguageToggle } from '@/i18n';
 
 export function EditorHeader() {
 	return (
@@ -53,6 +54,7 @@ export function EditorHeader() {
 					Asistente IA
 				</Button>
 				<ExportButton />
+				<LanguageToggle className="xeno-pill inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-accent" />
 				<ThemeToggle />
 			</nav>
 		</header>

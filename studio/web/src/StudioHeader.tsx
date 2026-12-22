@@ -1,5 +1,6 @@
 import {useEffect,useRef,type ReactNode} from 'react';
 import type {StudioTheme} from './studio-theme';
+import {LanguageToggle} from './i18n';
 
 export type WorkspaceView='editor'|'focus'|'cinema';
 
@@ -81,6 +82,7 @@ export function StudioHeader({title,status,view,onView,theme,onTheme,projectActi
           </label>
         </div>
       </details>
+      <LanguageToggle style={{minHeight:34,whiteSpace:'nowrap',display:'inline-flex',alignItems:'center',gap:6,padding:'0 10px',border:'1px solid var(--studio-line, rgba(255,255,255,.18))',borderRadius:5,background:'transparent',color:'inherit',cursor:'pointer',font:'inherit',fontSize:12}} />
       {children}
     </div>
   </header>;

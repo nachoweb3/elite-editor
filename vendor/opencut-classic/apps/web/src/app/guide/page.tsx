@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LanguageToggle } from "@/i18n";
 
 const steps = [
 	[
@@ -41,7 +42,10 @@ export default function GuidePage() {
 					<Link href="/projects" className="text-emerald-300 hover:underline">
 						← Mis proyectos
 					</Link>
-					<span className="text-slate-400">Elite Editor · Primeros pasos</span>
+					<div className="flex items-center gap-3">
+						<span className="text-slate-400">Elite Editor · Primeros pasos</span>
+						<LanguageToggle className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10" />
+					</div>
 				</nav>
 				<header className="space-y-5">
 					<p className="text-xs uppercase tracking-[.25em] text-emerald-300">

@@ -9,6 +9,7 @@ import {MediaGallery,type GalleryItem} from './MediaGallery';
 import {LibrarySidebar} from './LibrarySidebar';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {I18nProvider} from './i18n';
 import {Player,type PlayerRef} from '@remotion/player';
 import {CompositionRenderer} from './Composition';
 import {buildComposition} from '../../shared/composition.mjs';
@@ -537,4 +538,4 @@ export function Editor(){
  {guia?<Guia steps={GUIA} onClose={()=>{setGuia(false);localStorage.setItem('nacho:guia-vista','1');}}/>:null}
  </div>;
 }
-const rootElement=document.getElementById('root');if(rootElement)createRoot(rootElement).render(<AuthGate><Editor/></AuthGate>);
+const rootElement=document.getElementById('root');if(rootElement)createRoot(rootElement).render(<I18nProvider><AuthGate><Editor/></AuthGate></I18nProvider>);

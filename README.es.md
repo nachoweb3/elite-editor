@@ -56,6 +56,8 @@ Lee la [guía introductoria completa](docs/GETTING_STARTED.es.md), también disp
 
 Crea un proyecto y carga tu vídeo en Medios. Para editar manualmente, trabaja en la timeline. Para recibir ayuda, vincula la grabación en Asistente IA, analiza y revisa antes de añadir los cortes. Las instrucciones siguen el flujo **Mejorar instrucción → Ver qué cambiaría → Aplicar a la propuesta IA**. La propuesta y la timeline son estados diferentes: aplicar una instrucción no sustituye tus capas manuales.
 
+**Idioma de la interfaz:** español por defecto y opción en inglés. La primera visita sigue el idioma del navegador (`es*` → español; si no, inglés). El botón 🌐 de la cabecera cambia entre **Español** y **English** en cualquier momento y la elección se guarda en `localStorage` (`elite-lang`). La capa inglesa cubre la portada, proyectos, la interfaz del editor y el espacio de trabajo principal del Studio; algunos paneles avanzados y textos heredados pueden seguir en español.
+
 Los modelos se instalan aparte. La [guía principal](README.md#optional-local-ai) explica cómo preparar Python, Whisper, Ollama y el modelo facial. La edición manual no necesita claves de IA. Sin Python el render sigue funcionando: el retoque facial se omite con un aviso.
 
 ### Ajustes avanzados

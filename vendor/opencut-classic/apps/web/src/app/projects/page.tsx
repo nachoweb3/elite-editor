@@ -67,6 +67,7 @@ import { ProjectInfoDialog } from "@/project/components/project-info-dialog";
 import { RenameProjectDialog } from "@/project/components/rename-project-dialog";
 import { cn } from "@/utils/ui";
 import { ChangelogNotification } from "@/changelog/components/changelog-notification";
+import { LanguageToggle } from "@/i18n";
 import universe from "./universe.module.css";
 const formatProjectDuration = ({
 	duration,
@@ -205,6 +206,7 @@ function ProjectsHeader() {
 
 				<div className="flex items-center gap-3 md:gap-4">
 					<SearchBar className="hidden md:block" />
+					<LanguageToggle className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10" />
 					<NewProjectButton />
 				</div>
 			</div>

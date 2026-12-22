@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import './auth.css';
+import {LanguageToggle} from './i18n';
 
 type User={id:string;name:string;email:string;plan?:string;role?:string};
 type AuthState={loading:boolean;authenticated:boolean;user?:User;token?:string;registrationOpen?:boolean;firstRun?:boolean;error?:string};
@@ -37,7 +38,7 @@ function AuthScreen({registrationOpen,firstRun,error,onAuthenticated,onRetry}:{r
     }catch(reason){setMessage((reason as Error).message);}
     finally{setBusy(false);}
   }
-  return <main className="auth-screen"><section className="auth-card">
+  return <main className="auth-screen"><div style={{position:'fixed',top:16,right:16,zIndex:10}}><LanguageToggle style={{minHeight:34,whiteSpace:'nowrap',display:'inline-flex',alignItems:'center',gap:6,padding:'0 12px',border:'1px solid rgba(255,255,255,.18)',borderRadius:8,background:'rgba(8,10,16,.6)',color:'inherit',cursor:'pointer',font:'inherit',fontSize:12}} /></div><section className="auth-card">
     <header><span className="auth-mark" aria-hidden="true">E</span><div><p className="auth-kicker">ELITE EDITOR · ESTUDIO LOCAL</p><h1>{mode==='register'?(firstRun?'Crea tu estudio':'Crea otra cuenta'):'Vuelve a tu estudio'}</h1><p>{mode==='register'?'Una cuenta mantiene tus proyectos separados del resto.':'Tus proyectos y descargas siguen en este equipo.'}</p></div></header>
     {firstRun?<p className="auth-note">Esta es la primera cuenta: los proyectos que ya existen en este equipo se asignarán a ella. Después podrás crear cuentas separadas.</p>:null}
     <form onSubmit={submit}>

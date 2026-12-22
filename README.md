@@ -52,7 +52,7 @@ Open **http://127.0.0.1:5181/projects**. After installation, `ELITE_EDITOR.cmd` 
 3. Review the proposed edit. **Añadir cortes y subtítulos a la timeline** appends editable clips; native Undo reverses the import.
 4. Add text, effects or audio and export through the editor. Start with a short clip while evaluating the alpha.
 
-UI language is currently primarily Spanish, with some inherited English labels.
+**UI language:** Spanish by default, with an English option. The first visit follows the browser language (`es*` → Spanish, otherwise English). The 🌐 button in the header switches between **Español** and **English** at any time, and the choice is stored in `localStorage` (`elite-lang`). The English layer covers the landing, projects, editor chrome and the main Studio workspace; some advanced panels and inherited vendor labels may still appear in Spanish.
 
 ### Optional local AI
 

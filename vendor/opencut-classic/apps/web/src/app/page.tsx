@@ -5,6 +5,7 @@ import path from "node:path";
 import type { CSSProperties } from "react";
 import { SITE_URL } from "@/site/brand";
 import { HeroDemo } from "@/components/landing/hero-demo";
+import { LanguageToggle } from "@/i18n";
 import {
 	MEME_STYLES,
 	arrowSvg,
@@ -18,13 +19,13 @@ import { MEME_WORDS } from "@/stickers/providers/elite-pack";
 import "./landing.css";
 
 export const metadata: Metadata = {
-	title: "Elite Editor · Edita tu vídeo como un documento",
+	title: "Elite Editor · Edit your video like a document",
 	description:
-		"Editor de vídeo local y gratuito: timeline completa, edición por texto, muletillas fuera, capítulos de YouTube y miniaturas. Sin nube, sin cuenta.",
+		"Free local video editor: full timeline, text-based editing, filler removal, YouTube chapters and thumbnails. No cloud, no account.",
 	alternates: { canonical: SITE_URL },
 	openGraph: {
 		title: "Elite Editor",
-		description: "Edita tu vídeo como un documento. Local, gratuito y sin nube.",
+		description: "Edit your video like a document. Local, free and no cloud.",
 	},
 };
 
@@ -95,9 +96,12 @@ export default async function Home() {
 						<a href="#local">Privacidad</a>
 						<a href="#faq">Preguntas</a>
 					</nav>
-					<Link href="/projects" className="lp-btn lp-btn-primary">
-						Empezar
-					</Link>
+					<div className="flex items-center gap-2">
+						<LanguageToggle className="lp-btn lp-btn-ghost !px-4 !py-2" />
+						<Link href="/projects" className="lp-btn lp-btn-primary">
+							Empezar
+						</Link>
+					</div>
 				</div>
 			</header>
 
