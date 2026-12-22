@@ -33,7 +33,14 @@ The OpenCut-based editor below also runs independently. It includes browser-loca
 
 ## Quick start (Windows)
 
-Requirements: **Node.js 22+**, Git, **Bun 1.2.18** (or the `npm exec` command below), and **FFmpeg + ffprobe on PATH** for processing and audio registration. Use a modern browser with the media/GPU features required by OpenCut. Windows is the development target; other platforms are not yet release-tested.
+### One-step install
+
+Download the repository ZIP (or `git clone`) and double-click **INSTALL_ELITE_EDITOR.cmd**. It checks **Node.js 24+**, **Bun 1.2.18** and **FFmpeg + ffprobe**, downloads anything missing into `runtime\tools` (no administrator rights needed), installs dependencies, prepares local folders and opens **http://127.0.0.1:5181/projects**. Git is not required when you use the ZIP. Keep the window open while editing.
+
+For Elite Editor Studio, double-click **INSTALL_STUDIO.cmd**. It checks Node.js 24+ and FFmpeg + ffprobe, installs missing tools, builds the interface and opens **http://127.0.0.1:5173**. `ELITE_EDITOR.cmd` and `INICIAR_ESTUDIO.cmd` run the same checks before launching. Use a modern browser with the media/GPU features required by OpenCut. Windows is the development target; other platforms are not yet release-tested.
+
+<details>
+<summary>Manual install from source</summary>
 
 ```powershell
 git clone https://github.com/nachoweb3/elite-editor.git
@@ -45,6 +52,8 @@ npm run dev
 ```
 
 Open **http://127.0.0.1:5181/projects**. After installation, `ELITE_EDITOR.cmd` starts the same editor. Keep the terminal running.
+
+</details>
 
 `npm run setup` creates local data directories and registers bundled audio using ffprobe. It preserves existing settings and projects. If FFmpeg is missing, install it and rerun setup. No AI models are downloaded by setup.
 

@@ -1,5 +1,3 @@
 @echo off
-cd /d "%~dp0"
-echo Comprobando el estudio local...
-node scripts/opencut-dev.mjs
-pause
+call "%~dp0INSTALL_STUDIO.cmd" %*
+exit /b %ERRORLEVEL%

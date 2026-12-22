@@ -15,9 +15,14 @@ La beta reúne el montaje automático, la unión de grabaciones por partes y la 
 
 El editor basado en OpenCut que se describe a continuación funciona de forma independiente y se puede usar sin cuenta. La generación externa opcional utiliza tu clave y los créditos de tu proveedor.
 
-## Instalar y abrir
+## Instalar en un paso (Windows)
 
-Necesitas Git, Node.js 22+ y FFmpeg/ffprobe en PATH. Desde PowerShell:
+Descarga el ZIP del repositorio (o usa `git clone`) y abre **INSTALL_ELITE_EDITOR.cmd** con doble clic. Comprueba **Node.js 24+**, **Bun 1.2.18** y **FFmpeg + ffprobe**, descarga lo que falte en `runtime\tools` (sin permisos de administrador), instala las dependencias, prepara las carpetas locales y abre **http://127.0.0.1:5181/projects**. No necesitas Git si descargas el ZIP. No cierres la ventana mientras editas.
+
+Para Elite Editor Studio, abre **INSTALL_STUDIO.cmd** con doble clic. Comprueba Node.js 24+ y FFmpeg + ffprobe, instala lo que falte, compila la interfaz y abre **http://127.0.0.1:5173**. `ELITE_EDITOR.cmd` e `INICIAR_ESTUDIO.cmd` hacen las mismas comprobaciones antes de abrir la aplicación. La preparación no descarga modelos ni incluye tus claves o grabaciones.
+
+<details>
+<summary>Instalación manual desde el código</summary>
 
 ```powershell
 git clone https://github.com/nachoweb3/elite-editor.git
@@ -28,7 +33,9 @@ npm run setup
 npm run dev
 ```
 
-Abre http://127.0.0.1:5181/projects. Después puedes usar `ELITE_EDITOR.cmd`. No cierres la terminal mientras editas. La preparación no descarga modelos ni incluye tus claves o grabaciones.
+Abre http://127.0.0.1:5181/projects. Después puedes usar `ELITE_EDITOR.cmd`.
+
+</details>
 
 ## Qué incluye
 

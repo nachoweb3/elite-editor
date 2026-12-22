@@ -10,7 +10,7 @@ Monta y exporta automáticamente, o revisa los cortes en la misma línea de tiem
 
 El tema **Azul cobalto** viene seleccionado de inicio. Puedes cambiar a **Lima** desde **Proyecto → Tema visual**. Las dos vistas usan el mismo motor, los mismos proyectos y la misma línea de tiempo.
 
-Desde un clon del repositorio, entra primero en la carpeta `studio`. Para arrancar desde PowerShell, puedes usar estos comandos:
+Si tienes la carpeta completa del repositorio, abre `INSTALL_STUDIO.cmd` en la raíz con doble clic: comprueba Node.js 24+ y FFmpeg, instala lo que falte, compila la interfaz y abre el estudio. Desde un clon del repositorio también puedes entrar en la carpeta `studio`. Para arrancar desde PowerShell, puedes usar estos comandos:
 
 ```powershell
 npm ci

@@ -1,4 +1,3 @@
 @echo off
-cd /d "%~dp0"
-node scripts/opencut-dev.mjs
-pause
+call "%~dp0INSTALL_ELITE_EDITOR.cmd" %*
+exit /b %ERRORLEVEL%
