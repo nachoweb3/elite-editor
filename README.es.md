@@ -10,6 +10,9 @@
 
 La beta reúne el montaje automático, la unión de grabaciones por partes y la revisión manual en la misma línea de tiempo. [Descarga el ZIP de Windows](https://github.com/nachoweb3/elite-editor/releases/tag/v0.3.0-beta.5) o [compila desde el código del estudio](studio/README.md). El estudio guarda los proyectos en tu equipo y usa una cuenta local.
 
+<p align="center"><a href="docs/demo-text-edit.mp4"><img src="docs/demo-text-edit.gif" alt="Demo de edición por texto: importar un clip, quitar una frase de la transcripción y exportar el MP4 (37 s)" width="100%"></a></p>
+<p align="center"><sub>▶ Demo de edición por texto (37 s, con sonido): importa un clip, quita una frase de la transcripción con Whisper local y exporta el MP4. <a href="docs/demo-text-edit.mp4">Abrir el MP4</a>.</sub></p>
+
 El editor basado en OpenCut que se describe a continuación funciona de forma independiente y se puede usar sin cuenta. La generación externa opcional utiliza tu clave y los créditos de tu proveedor.
 
 ## Instalar y abrir
