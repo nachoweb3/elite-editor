@@ -2,8 +2,6 @@
 
 ![Elite Editor](docs/brand/elite-editor.svg)
 
-![Demo de Elite Editor](docs/demo.gif)
-
 **Un editor de vídeo local y gratuito con timeline real y un asistente IA cuyas decisiones puedes revisar.**
 
 ## Estudio automático para Windows
